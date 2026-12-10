@@ -87,7 +87,7 @@
               <mat-icon>{{hidePassword ? 'visibility_off' : 'visibility'}}</mat-icon>
             </button>
             <mat-error *ngIf="form.get('adminPassword')?.hasError('required')">{{ t('addCompany.passwordRequired') }}</mat-error>
-            <mat-error *ngIf="form.get('adminPassword')?.hasError('minlength')">{{ t('addCompany.min8Chars') }}</mat-error>
+            <mat-error *ngIf="form.get('adminPassword')?.hasError('minlength')">{{ t('addCompany.min6Chars') }}</mat-error>
           </mat-form-field>
 
           <mat-form-field appearance="outline">

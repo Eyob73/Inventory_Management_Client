@@ -10,15 +10,20 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { AuthService } from '../../../services/auth';
+import {
+  createGroupPasswordMatchValidator,
+  createPasswordValidators,
+  isPasswordLengthValid,
+} from '../../../utils/password-validators';
+
+const groupPasswordMatchValidator = createGroupPasswordMatchValidator(
+  'password',
+  'confirmPassword',
+  'passwordMismatch'
+);
 
 export function passwordMatchValidator(control: AbstractControl): ValidationErrors | null {
-  const password = control.get('password');
-  const confirmPassword = control.get('confirmPassword');
-
-  if (password && confirmPassword && password.value !== confirmPassword.value) {
-    return { passwordMismatch: true };
-  }
-  return null;
+  return groupPasswordMatchValidator(control);
 }
 
 @Component({
@@ -56,11 +61,7 @@ export class ResetPasswordComponent implements OnInit {
 
   constructor() {
     this.form = this.fb.group({
-      password: ['', [
-        Validators.required, 
-        Validators.minLength(12),
-        Validators.pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z\d]).+$/)
-      ]],
+      password: ['', createPasswordValidators()],
       confirmPassword: ['', Validators.required]
     }, { validators: passwordMatchValidator });
   }
@@ -78,17 +79,39 @@ export class ResetPasswordComponent implements OnInit {
 
   get passwordControl() { return this.form.get('password')!; }
   get confirmPasswordControl() { return this.form.get('confirmPassword')!; }
+  get hasMinLength(): boolean { return isPasswordLengthValid(this.passwordControl.value); }
+
+  private translateWithFallback(key: string, fallback: string): string {
+    const translated = this.transloco.translate(key);
+    return translated && translated !== key ? translated : fallback;
+  }
 
   passwordErrorText(): string {
-    if (this.passwordControl.hasError('required')) return this.transloco.translate('loginFull.errPassReq') || 'Password is required';
-    if (this.passwordControl.hasError('minlength')) return 'Password must be at least 12 characters';
-    if (this.passwordControl.hasError('pattern')) return 'Password must contain uppercase, lowercase, number, and special character';
+    if (this.passwordControl.hasError('required')) {
+      return this.translateWithFallback('loginFull.errPassReq', 'Password is required');
+    }
+    if (this.passwordControl.hasError('minlength')) {
+      return this.translateWithFallback(
+        'resetPassword.min6CharsError',
+        'Password must be at least 6 characters'
+      );
+    }
     return '';
   }
 
   confirmPasswordErrorText(): string {
-    if (this.confirmPasswordControl.hasError('required')) return 'Please confirm your password';
-    if (this.form.hasError('passwordMismatch')) return 'Passwords do not match';
+    if (this.confirmPasswordControl.hasError('required')) {
+      return this.translateWithFallback(
+        'resetPassword.confirmRequired',
+        'Please confirm your password'
+      );
+    }
+    if (this.form.hasError('passwordMismatch')) {
+      return this.translateWithFallback(
+        'resetPassword.passwordsMismatch',
+        'Passwords do not match'
+      );
+    }
     return '';
   }
 

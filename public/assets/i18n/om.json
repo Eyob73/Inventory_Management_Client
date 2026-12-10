@@ -773,7 +773,7 @@
     "phonePlaceholder": "+251 900 000000",
     "security": "Nageenya",
     "passwordReq": "Jechi iccitii dirqama",
-    "passwordMinLength": "Yoo xiqqaate arfiilee 12",
+    "passwordMinLength": "Yoo xiqqaate arfiilee 6",
     "confirmPassword": "Jecha Iccitii Mirkaneessi",
     "passwordsMismatch": "Jechoonni iccitii wal hin simne",
     "confirmPasswordReq": "Maaloo jecha iccitii mirkaneessi",
@@ -1435,7 +1435,7 @@
     "errEmailReq": "Imeelii hojii keessanii galchaa",
     "errEmailValid": "Imeelii sirrii galchaa",
     "errPassReq": "Jecha iccitii keessan galchaa",
-    "errPassMin": "Jechi iccitii yoo xiqqaate arfiilee 8 ta'uu qaba"
+    "errPassMin": "Jechi iccitii yoo xiqqaate arfiilee 6 ta'uu qaba"
   },
   "dashboardCustomize": {
     "title": "Daashboordii Sirreessi",
@@ -1607,7 +1607,7 @@
     "currentPassword": "Jecha Iccitii Ammaa",
     "enterCurrentPassword": "Jecha iccitii ammaa galchi",
     "newPassword": "Jecha Iccitii Haaraa",
-    "atLeast12Chars": "Yoo xiqqaate arfiilee 12",
+    "atLeast6Chars": "Yoo xiqqaate arfiilee 6",
     "confirmNewPassword": "Jecha Iccitii Haaraa Mirkaneessi",
     "repeatNewPassword": "Jecha iccitii haaraa irra deebi'i",
     "updatePassword": "Jecha Iccitii Haaromsi",
@@ -1794,7 +1794,7 @@
       "validEmail": "Imeelii sirrii ta'uu qaba",
       "password": "Jecha Iccitii",
       "passwordRequired": "Jechi iccitii dirqama",
-      "min8Chars": "Yoo xiqqaate qubeewwan/lakkoofsota 8",
+      "min6Chars": "Yoo xiqqaate qubeewwan/lakkoofsota 6",
       "confirmPassword": "Jecha Iccitii Mirkaneessi",
       "passwordsMismatch": "Jechi iccitii wal hin simu",
       "createCompany": "Dhaabbata Uumi",
@@ -2061,7 +2061,12 @@
     "confirmPassword": "Iggitii Mirkaneessi",
     "resetBtn": "Iggitii Haaromsi",
     "resetting": "Haaromsaa jira...",
-    "invalidLink": "Geessituun iggitii haaromsuu kun sirrii miti ykn yeroon isaa darbeera."
+    "invalidLink": "Geessituun iggitii haaromsuu kun sirrii miti ykn yeroon isaa darbeera.",
+    "requirementsTitle": "Ulaagaalee iggitii",
+    "min6Chars": "Yoo xiqqaate arfiilee 6 (qubeewwan ykn lakkoofsota)",
+    "min6CharsError": "Iggitiin yoo xiqqaate arfiilee 6 ta'uu qaba",
+    "confirmRequired": "Maaloo iggitii kee mirkaneessi",
+    "passwordsMismatch": "Iggitiiwwan wal hin simne"
   },
   "offline": {
     "title": "Toora Irraa Baateetta",
