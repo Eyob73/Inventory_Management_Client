@@ -305,7 +305,7 @@
               <mat-form-field appearance="outline" class="profile-form-field">
                 <mat-label>{{ t('profile.newPassword') }}</mat-label>
                 <input matInput id="newPassword" [type]="hideNewPassword() ? 'password' : 'text'"
-                  [(ngModel)]="newPassword" name="newPassword" [placeholder]="t('profile.atLeast12Chars')" />
+                  [(ngModel)]="newPassword" name="newPassword" [placeholder]="t('profile.atLeast6Chars')" />
                 <button mat-icon-button matSuffix type="button" (click)="hideNewPassword.set(!hideNewPassword())"
                   [attr.aria-label]="'Hide password'" [attr.aria-pressed]="hideNewPassword()">
                   <mat-icon>{{ hideNewPassword() ? 'visibility_off' : 'visibility' }}</mat-icon>

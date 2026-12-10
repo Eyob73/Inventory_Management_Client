@@ -773,7 +773,7 @@
     "phonePlaceholder": "+251 900 000000",
     "security": "Security",
     "passwordReq": "Password is required",
-    "passwordMinLength": "Minimum 12 characters",
+    "passwordMinLength": "Minimum 6 characters",
     "confirmPassword": "Confirm Password",
     "passwordsMismatch": "Passwords do not match",
     "confirmPasswordReq": "Please confirm password",
@@ -1431,7 +1431,7 @@
     "errEmailReq": "Enter your work email",
     "errEmailValid": "Enter a valid email",
     "errPassReq": "Enter your password",
-    "errPassMin": "Password must be at least 8 characters"
+    "errPassMin": "Password must be at least 6 characters"
   },
   "dashboardCustomize": {
     "title": "Customize Dashboard",
@@ -1603,7 +1603,7 @@
     "currentPassword": "Current Password",
     "enterCurrentPassword": "Enter current password",
     "newPassword": "New Password",
-    "atLeast12Chars": "At least 12 characters",
+    "atLeast6Chars": "At least 6 characters",
     "confirmNewPassword": "Confirm New Password",
     "repeatNewPassword": "Repeat new password",
     "updatePassword": "Update Password",
@@ -1794,7 +1794,7 @@
       "validEmail": "Must be valid email",
       "password": "Password",
       "passwordRequired": "Password required",
-      "min8Chars": "Min 8 characters",
+      "min6Chars": "Min 6 characters",
       "confirmPassword": "Confirm Password",
       "passwordsMismatch": "Passwords do not match",
       "createCompany": "Create Company",
@@ -2061,7 +2061,12 @@
     "confirmPassword": "Confirm Password",
     "resetBtn": "Reset Password",
     "resetting": "Resetting...",
-    "invalidLink": "This password reset link is invalid or has expired."
+    "invalidLink": "This password reset link is invalid or has expired.",
+    "requirementsTitle": "Password requirements",
+    "min6Chars": "Minimum 6 characters (letters or numbers allowed)",
+    "min6CharsError": "Password must be at least 6 characters",
+    "confirmRequired": "Please confirm your password",
+    "passwordsMismatch": "Passwords do not match"
   },
   "offline": {
     "title": "You're Offline",

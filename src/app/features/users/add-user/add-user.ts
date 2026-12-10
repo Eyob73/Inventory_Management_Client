@@ -1,7 +1,7 @@
 import { Component, inject, signal, OnInit, DestroyRef } from '@angular/core';
 import {  CommonModule } from '@angular/common';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
-import { FormsModule, ReactiveFormsModule, FormBuilder, Validators, AbstractControl, ValidationErrors } from '@angular/forms';
+import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
@@ -9,17 +9,12 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { UserService } from '../../../services/user.service';
+import {
+  createControlPasswordMatchValidator,
+  createPasswordValidators,
+} from '../../../utils/password-validators';
 
-import { ValidatorFn } from '@angular/forms';
-
-function passwordMatchValidator(): ValidatorFn {
-  return (control: AbstractControl): ValidationErrors | null => {
-    if (!control.parent) return null;
-    const password = control.parent.get('password')?.value;
-    const confirmPassword = control.value;
-    return password === confirmPassword ? null : { mismatch: true };
-  };
-}
+const passwordMatchValidator = createControlPasswordMatchValidator('password');
 
 @Component({
   selector: 'app-add-user',
@@ -57,8 +52,8 @@ export class AddUserComponent implements OnInit {
     lastName: [''],
     userName: [''],
     email: ['', [Validators.required, Validators.email]],
-    password: ['', [Validators.required, Validators.minLength(12)]],
-    confirmPassword: ['', [Validators.required, passwordMatchValidator()]],
+    password: ['', createPasswordValidators()],
+    confirmPassword: ['', [Validators.required, passwordMatchValidator]],
     phoneNumber: [''],
     role: ['User', Validators.required],
   });

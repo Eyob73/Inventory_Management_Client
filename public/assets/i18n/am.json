@@ -773,7 +773,7 @@
     "phonePlaceholder": "+251 900 000000",
     "security": "ደህንነት (Security)",
     "passwordReq": "የይለፍ ቃል ያስፈልጋል",
-    "passwordMinLength": "ቢያንስ 12 ፊደላት ወይም ቁጥሮች",
+    "passwordMinLength": "ቢያንስ 6 ፊደላት ወይም ቁጥሮች",
     "confirmPassword": "የይለፍ ቃል ያረጋግጡ",
     "passwordsMismatch": "የይለፍ ቃሎቹ አይመሳሰሉም",
     "confirmPasswordReq": "እባክዎ የይለፍ ቃሉን ደግመው ያረጋግጡ",
@@ -1435,7 +1435,7 @@
     "errEmailReq": "የስራ ኢሜይልዎን ያስገቡ",
     "errEmailValid": "ትክክለኛ ኢሜይል አድራሻ ያስገቡ",
     "errPassReq": "የይለፍ ቃልዎን ያስገቡ",
-    "errPassMin": "የይለፍ ቃል ቢያንስ 8 ፊደላት ወይም ቁጥሮች መሆን አለበት"
+    "errPassMin": "የይለፍ ቃል ቢያንስ 6 ፊደላት ወይም ቁጥሮች መሆን አለበት"
   },
   "dashboardCustomize": {
     "title": "ዳሽቦርድ አብጅ",
@@ -1607,7 +1607,7 @@
     "currentPassword": "የአሁኑ የይለፍ ቃል",
     "enterCurrentPassword": "የአሁኑን የይለፍ ቃል ያስገቡ",
     "newPassword": "አዲስ የይለፍ ቃል",
-    "atLeast12Chars": "ቢያንስ 12 ፊደላት ወይም ቁጥሮች",
+    "atLeast6Chars": "ቢያንስ 6 ፊደላት ወይም ቁጥሮች",
     "confirmNewPassword": "አዲሱን የይለፍ ቃል ያረጋግጡ",
     "repeatNewPassword": "አዲሱን የይለፍ ቃል ይድገሙ",
     "updatePassword": "የይለፍ ቃል አዘምን",
@@ -1794,7 +1794,7 @@
       "validEmail": "ትክክለኛ ኢሜይል መሆን አለበት",
       "password": "የይለፍ ቃል",
       "passwordRequired": "የይለፍ ቃል ማስገባት ግዴታ ነው",
-      "min8Chars": "ቢያንስ 8 ፊደላት ወይም ቁጥሮች መሆን አለበት",
+      "min6Chars": "ቢያንስ 6 ፊደላት ወይም ቁጥሮች መሆን አለበት",
       "confirmPassword": "የይለፍ ቃል ያረጋግጡ",
       "passwordsMismatch": "የይለፍ ቃሎቹ አይመሳሰሉም",
       "createCompany": "ድርጅት መዝግብ",
@@ -2061,7 +2061,12 @@
     "confirmPassword": "የይለፍ ቃል አረጋግጥ",
     "resetBtn": "የይለፍ ቃል ዳግም አስጀምር",
     "resetting": "ዳግም በማስጀመር ላይ...",
-    "invalidLink": "ይህ የይለፍ ቃል ዳግም ማስጀመሪያ አገናኝ ልክ ያልሆነ ወይም ጊዜው ያለፈበት ነው።"
+    "invalidLink": "ይህ የይለፍ ቃል ዳግም ማስጀመሪያ አገናኝ ልክ ያልሆነ ወይም ጊዜው ያለፈበት ነው።",
+    "requirementsTitle": "የይለፍ ቃል መስፈርቶች",
+    "min6Chars": "ቢያንስ 6 ፊደላት ወይም ቁጥሮች",
+    "min6CharsError": "የይለፍ ቃል ቢያንስ 6 ፊደላት ወይም ቁጥሮች መሆን አለበት",
+    "confirmRequired": "እባክዎ የይለፍ ቃልዎን ያረጋግጡ",
+    "passwordsMismatch": "የይለፍ ቃሎቹ አይመሳሰሉም"
   },
   "offline": {
     "title": "ከመስመር ውጭ ነዎት",

@@ -10,6 +10,10 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { SystemService } from '../../../services/system';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslocoService, TranslocoModule } from '@jsverse/transloco';
+import {
+  createGroupPasswordMatchValidator,
+  createPasswordValidators,
+} from '../../../utils/password-validators';
 
 @Component({
   selector: 'app-add-company',
@@ -45,19 +49,20 @@ export class AddCompanyComponent {
     adminFirstName: ['', Validators.required],
     adminLastName: ['', Validators.required],
     adminEmail: ['', [Validators.required, Validators.email]],
-    adminPassword: ['', [Validators.required, Validators.minLength(8)]],
+    adminPassword: ['', createPasswordValidators()],
     confirmPassword: ['', [Validators.required]]
-  }, { validators: this.passwordMatchValidator });
+  }, { validators: createGroupPasswordMatchValidator('adminPassword', 'confirmPassword', 'mismatch') });
 
   loading = false;
   error: string | null = null;
   hidePassword = true;
   hideConfirmPassword = true;
 
-  passwordMatchValidator(g: any) {
-    return g.get('adminPassword').value === g.get('confirmPassword').value
-      ? null : { mismatch: true };
-  }
+  readonly passwordMatchValidator = createGroupPasswordMatchValidator(
+    'adminPassword',
+    'confirmPassword',
+    'mismatch'
+  );
 
   submit() {
     if (this.form.invalid) {
