@@ -10,7 +10,7 @@ import { MatInputModule } from '@angular/material/input';
 import { AuthStore } from '../../store/auth.store';
 import { UserService } from '../../services/user.service';
 import { AuthService } from '../../services/auth';
-import { isPasswordLengthValid } from '../../utils/password-validators';
+import { isPasswordAlphanumeric, isPasswordLengthValid } from '../../utils/password-validators';
 
 interface ActivityItem {
   id: string;
@@ -210,6 +210,10 @@ export class ProfileComponent {
     }
     if (!isPasswordLengthValid(this.newPassword)) {
       this.passwordError.set(this.translocoService.translate('profile.errNewPassMin6'));
+      return;
+    }
+    if (!isPasswordAlphanumeric(this.newPassword)) {
+      this.passwordError.set(this.translocoService.translate('profile.errNewPassAlphanumeric'));
       return;
     }
     if (this.newPassword !== this.confirmPassword) {

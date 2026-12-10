@@ -48,8 +48,8 @@ describe('AddCompanyComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it.each(['123456', 'abcdef', 'abc123', 'ABCDEF', 'Password123!'])(
-    'accepts admin password "%s" with at least 6 characters',
+  it.each(['123456', 'abcdef', 'abc123', 'ABCDEF', 'abc12345'])(
+    'accepts 6+ character alphanumeric admin password "%s"',
     (password) => {
       component.form.patchValue({
         name: 'Acme',
@@ -83,5 +83,22 @@ describe('AddCompanyComponent', () => {
       expect(component.form.valid).toBe(false);
     }
   );
-});
 
+  it.each(['Password123!', 'abc@123', 'abc 123'])(
+    'rejects non-alphanumeric admin password "%s"',
+    (password) => {
+      component.form.patchValue({
+        name: 'Acme',
+        code: 'ACME',
+        adminFirstName: 'Admin',
+        adminLastName: 'User',
+        adminEmail: 'admin@acme.com',
+        adminPassword: password,
+        confirmPassword: password,
+      });
+
+      expect(component.form.get('adminPassword')?.hasError('pattern')).toBe(true);
+      expect(component.form.valid).toBe(false);
+    }
+  );
+});

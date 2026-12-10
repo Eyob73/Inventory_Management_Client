@@ -50,14 +50,15 @@ describe('ResetPasswordComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it.each(['123456', 'abcdef', 'ABCDEF', 'abc123', 'Password123!'])(
-    'accepts 6+ character password "%s" without complexity restrictions',
+  it.each(['123456', 'abcdef', 'ABCDEF', 'abc123', 'abc12345'])(
+    'accepts 6+ character alphanumeric password "%s"',
     (password) => {
       component.passwordControl.setValue(password);
       component.confirmPasswordControl.setValue(password);
 
       expect(component.passwordControl.valid).toBe(true);
       expect(component.hasMinLength).toBe(true);
+      expect(component.isAlphanumeric).toBe(true);
       expect(component.form.valid).toBe(true);
     }
   );
@@ -75,6 +76,19 @@ describe('ResetPasswordComponent', () => {
     }
   );
 
+  it.each(['Password123!', 'abc@123', 'abc 123'])(
+    'rejects non-alphanumeric password "%s"',
+    (password) => {
+      component.passwordControl.setValue(password);
+      component.confirmPasswordControl.setValue(password);
+
+      expect(component.passwordControl.hasError('pattern')).toBe(true);
+      expect(component.isAlphanumeric).toBe(false);
+      expect(component.passwordErrorText()).toBe('Password can only contain letters and numbers');
+      expect(component.form.valid).toBe(false);
+    }
+  );
+
   it('submits valid 6-character alphanumeric password', () => {
     component.passwordControl.setValue('abc123');
     component.confirmPasswordControl.setValue('abc123');
@@ -88,4 +102,3 @@ describe('ResetPasswordComponent', () => {
     });
   });
 });
-

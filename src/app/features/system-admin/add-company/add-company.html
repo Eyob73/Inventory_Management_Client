@@ -88,6 +88,7 @@
             </button>
             <mat-error *ngIf="form.get('adminPassword')?.hasError('required')">{{ t('addCompany.passwordRequired') }}</mat-error>
             <mat-error *ngIf="form.get('adminPassword')?.hasError('minlength')">{{ t('addCompany.min6Chars') }}</mat-error>
+            <mat-error *ngIf="form.get('adminPassword')?.hasError('pattern')">{{ t('addCompany.alphanumericOnly') }}</mat-error>
           </mat-form-field>
 
           <mat-form-field appearance="outline">

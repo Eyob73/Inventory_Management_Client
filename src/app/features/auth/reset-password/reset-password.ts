@@ -13,6 +13,7 @@ import { AuthService } from '../../../services/auth';
 import {
   createGroupPasswordMatchValidator,
   createPasswordValidators,
+  isPasswordAlphanumeric,
   isPasswordLengthValid,
 } from '../../../utils/password-validators';
 
@@ -80,6 +81,7 @@ export class ResetPasswordComponent implements OnInit {
   get passwordControl() { return this.form.get('password')!; }
   get confirmPasswordControl() { return this.form.get('confirmPassword')!; }
   get hasMinLength(): boolean { return isPasswordLengthValid(this.passwordControl.value); }
+  get isAlphanumeric(): boolean { return isPasswordAlphanumeric(this.passwordControl.value); }
 
   private translateWithFallback(key: string, fallback: string): string {
     const translated = this.transloco.translate(key);
@@ -94,6 +96,12 @@ export class ResetPasswordComponent implements OnInit {
       return this.translateWithFallback(
         'resetPassword.min6CharsError',
         'Password must be at least 6 characters'
+      );
+    }
+    if (this.passwordControl.hasError('pattern')) {
+      return this.translateWithFallback(
+        'resetPassword.alphanumericError',
+        'Password can only contain letters and numbers'
       );
     }
     return '';
