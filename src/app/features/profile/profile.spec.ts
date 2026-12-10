@@ -56,8 +56,8 @@ describe('ProfileComponent', () => {
     fixture.detectChanges();
   });
 
-  it.each(['123456', 'abcdef', 'abc123'])(
-    'allows changing password to 6-character password "%s"',
+  it.each(['123456', 'abcdef', 'abc123', 'ABCDEF', 'abc12345'])(
+    'allows changing password to 6+ character alphanumeric password "%s"',
     (newPassword) => {
       component.currentPassword = 'oldpass';
       component.newPassword = newPassword;
@@ -83,5 +83,18 @@ describe('ProfileComponent', () => {
       expect(authServiceMock.changePassword).not.toHaveBeenCalled();
     }
   );
-});
 
+  it.each(['Password123!', 'abc@123', 'abc 123'])(
+    'rejects non-alphanumeric new password "%s"',
+    (newPassword) => {
+      component.currentPassword = 'oldpass';
+      component.newPassword = newPassword;
+      component.confirmPassword = newPassword;
+
+      component.changePassword();
+
+      expect(component.passwordError()).toBe('profile.errNewPassAlphanumeric');
+      expect(authServiceMock.changePassword).not.toHaveBeenCalled();
+    }
+  );
+});

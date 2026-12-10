@@ -105,6 +105,8 @@
               <mat-error>{{ t('users.passwordReq') }}</mat-error>
             } @else if (addForm.get('password')?.hasError('minlength') && addForm.get('password')?.touched) {
               <mat-error>{{ t('users.passwordMinLength') }}</mat-error>
+            } @else if (addForm.get('password')?.hasError('pattern') && addForm.get('password')?.touched) {
+              <mat-error>{{ t('users.passwordAlphanumeric') }}</mat-error>
             }
           </mat-form-field>
 

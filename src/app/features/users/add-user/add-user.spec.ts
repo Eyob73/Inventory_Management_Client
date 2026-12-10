@@ -41,8 +41,8 @@ describe('AddUserComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it.each(['123456', 'abcdef', 'abc123', 'ABCDEF', 'Password123!'])(
-    'accepts password "%s" with at least 6 characters',
+  it.each(['123456', 'abcdef', 'abc123', 'ABCDEF', 'abc12345'])(
+    'accepts 6+ character alphanumeric password "%s"',
     (password) => {
       component.addForm.patchValue({
         firstName: 'Abebe',
@@ -72,5 +72,20 @@ describe('AddUserComponent', () => {
       expect(component.addForm.valid).toBe(false);
     }
   );
-});
 
+  it.each(['Password123!', 'abc@123', 'abc 123'])(
+    'rejects non-alphanumeric password "%s"',
+    (password) => {
+      component.addForm.patchValue({
+        firstName: 'Abebe',
+        email: 'abebe@example.com',
+        password,
+        confirmPassword: password,
+        role: 'User',
+      });
+
+      expect(component.addForm.get('password')?.hasError('pattern')).toBe(true);
+      expect(component.addForm.valid).toBe(false);
+    }
+  );
+});

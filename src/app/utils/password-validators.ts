@@ -2,15 +2,33 @@ import { AbstractControl, ValidationErrors, ValidatorFn, Validators } from '@ang
 
 /**
  * Minimum password length matching the backend ASP.NET Identity policy.
- * Any letters, digits, or other characters are allowed without complexity rules.
  */
 export const PASSWORD_MIN_LENGTH = 6;
 
 /**
- * Creates the standard password validators used across authentication and account forms.
+ * Pattern restricting created/reset passwords to ASCII letters and digits only.
+ */
+export const PASSWORD_ALPHANUMERIC_PATTERN = /^[a-zA-Z0-9]+$/;
+
+/**
+ * Creates password validators for Login.
+ * Allows any characters with at least 6 characters so existing accounts
+ * (e.g. passwords containing symbols) can still sign in.
+ */
+export function createLoginPasswordValidators(): ValidatorFn[] {
+  return [Validators.required, Validators.minLength(PASSWORD_MIN_LENGTH)];
+}
+
+/**
+ * Creates password validators for password creation, reset, and change forms.
+ * Requires at least 6 characters consisting of letters and/or numbers only.
  */
 export function createPasswordValidators(): ValidatorFn[] {
-  return [Validators.required, Validators.minLength(PASSWORD_MIN_LENGTH)];
+  return [
+    Validators.required,
+    Validators.minLength(PASSWORD_MIN_LENGTH),
+    Validators.pattern(PASSWORD_ALPHANUMERIC_PATTERN),
+  ];
 }
 
 /**
@@ -18,6 +36,13 @@ export function createPasswordValidators(): ValidatorFn[] {
  */
 export function isPasswordLengthValid(password: string | null | undefined): boolean {
   return (password?.length ?? 0) >= PASSWORD_MIN_LENGTH;
+}
+
+/**
+ * Checks whether a password contains only letters and/or numbers.
+ */
+export function isPasswordAlphanumeric(password: string | null | undefined): boolean {
+  return !!password && PASSWORD_ALPHANUMERIC_PATTERN.test(password);
 }
 
 /**
@@ -49,4 +74,3 @@ export function createControlPasswordMatchValidator(passwordKey = 'password'): V
     return password === control.value ? null : { mismatch: true };
   };
 }
-
