@@ -9,6 +9,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { provideTransloco } from '@jsverse/transloco';
 import { of } from 'rxjs';
 
+import { ProductDetailsPage } from '../products/product-details-page/product-details-page';
 import { AddProducts } from './add-products';
 import { PosComponent } from '../pos/pos';
 import { ProductService } from '../../services/product';
@@ -19,6 +20,7 @@ import { SaleService } from '../../services/sale.service';
 import { BottleTypesService } from '../../core/services/bottle-types';
 import { TenantApiService } from '../../services/tenant';
 import { ProductStore } from '../../store/products.store';
+import { AuthStore } from '../../store/auth.store';
 import { ConfirmDialogService } from '../../ui/confirm-dialog/confirm-dialog.service';
 import { Product, ProductVariant } from '../../models/products.model';
 import { environment } from '../../../environments/environment';
@@ -84,10 +86,12 @@ describe('Product Variants Angular Integration', () => {
       expect(patchReq.request.body).toEqual({ isActive: false });
       patchReq.flush({ id: 'v-1', isActive: false });
 
-      service.deleteVariant('v-1').subscribe();
+      service.deleteVariant('v-1').subscribe((res) => {
+        expect(res.softDeleted).toBe(true);
+      });
       const delReq = httpMock.expectOne(`${environment.apiUrl}/variants/v-1`);
       expect(delReq.request.method).toBe('DELETE');
-      delReq.flush(null);
+      delReq.flush({ variantId: 'v-1', productId: 'p-1', variantName: 'S', sku: 'FS001-S', softDeleted: true, permanentlyDeleted: false, message: 'Archived' });
     });
   });
 
@@ -97,9 +101,12 @@ describe('Product Variants Angular Integration', () => {
     let createProductSpy: ReturnType<typeof vi.fn>;
     let updateProductSpy: ReturnType<typeof vi.fn>;
 
+    let confirmWarningSpy: ReturnType<typeof vi.fn>;
+
     beforeEach(async () => {
       createProductSpy = vi.fn();
       updateProductSpy = vi.fn();
+      confirmWarningSpy = vi.fn().mockReturnValue(of(true));
 
       await TestBed.configureTestingModule({
         imports: [AddProducts],
@@ -130,6 +137,13 @@ describe('Product Variants Angular Integration', () => {
           { provide: BottleTypesService, useValue: { getBottleTypes: vi.fn().mockReturnValue(of([])) } },
           { provide: TenantApiService, useValue: { isBottleManagementEnabled: signal(false) } },
           { provide: MatDialog, useValue: { open: vi.fn() } },
+          {
+            provide: ConfirmDialogService,
+            useValue: {
+              confirmWarning: confirmWarningSpy,
+              confirmDelete: vi.fn().mockReturnValue(of(true)),
+            },
+          },
         ],
       }).compileComponents();
 
@@ -181,7 +195,7 @@ describe('Product Variants Angular Integration', () => {
       expect(preserved?.barcode).toBe('BC-S-BLK');
     });
 
-    it('blocks removing variants with transaction history and rejects duplicate SKUs before submit', () => {
+    it('allows removing persisted variants with transaction history via archive confirmation and rejects duplicate SKUs before submit', () => {
       component.productForm.patchValue({
         name: 'Sneakers',
         sku: 'SNK',
@@ -194,21 +208,71 @@ describe('Product Variants Angular Integration', () => {
       component.applySuggestedValues(0, ['40', '41']);
       component.generateCombinations();
 
-      // Mark first variant as having transaction history
+      // Mark first persisted variant as having transaction history and remove it
       const firstKey = component.variantRows()[0].tempKey;
       component.variantRows.update((rows) =>
-        rows.map((r) => (r.tempKey === firstKey ? { ...r, hasTransactionHistory: true } : r))
+        rows.map((r) => (r.tempKey === firstKey ? { ...r, id: 'var-40', hasTransactionHistory: true } : r))
       );
 
       component.removeVariantRow(firstKey);
-      expect(component.variantRows().length).toBe(2);
-      expect(component.variantValidationError()).toContain('transaction history');
+      expect(confirmWarningSpy).toHaveBeenCalledTimes(1);
+      expect(component.variantRows().length).toBe(1);
+      expect(component.variantValidationError()).toBeNull();
 
-      // Duplicate SKU check
+      // Add a second row with a duplicate SKU and verify duplicate SKU guard still blocks submit
+      component.applySuggestedValues(0, ['42']);
+      component.generateCombinations();
       component.variantRows.update((rows) => rows.map((r) => ({ ...r, sku: 'DUP-SKU' })));
       component.onSubmit();
       expect(createProductSpy).not.toHaveBeenCalled();
       expect(component.variantValidationError()).toContain('Duplicate variant SKU');
+    });
+
+    it('tracks persisted variants to archive when disabling hasVariants', () => {
+      component.isEditMode.set(true);
+      component.productId.set('prod-edit-1');
+      component.productForm.patchValue({
+        name: 'Polo Shirt',
+        sku: 'FS001',
+        price: 500,
+        cost: 250,
+        category: 'cat-1',
+        hasVariants: true,
+      });
+      component.onHasVariantsToggle(true);
+      component.variantRows.set([
+        {
+          tempKey: 'var-s',
+          id: 'var-s',
+          name: 'S',
+          sku: 'FS001-S',
+          barcode: '',
+          price: 500,
+          cost: 250,
+          purchasePrice: 250,
+          stockQuantity: 4,
+          minimumStockLevel: 1,
+          maximumStockLevel: null,
+          reorderLevel: 1,
+          isActive: true,
+          hasTransactionHistory: true,
+          removeImage: false,
+          attributes: [{ attributeName: 'Size', value: 'S' }],
+        },
+      ]);
+
+      component.productForm.patchValue({ hasVariants: false });
+      component.onHasVariantsToggle(false);
+      fixture.detectChanges();
+
+      expect(component.persistedVariantsToRemoveCount()).toBe(1);
+      expect(component.archivedOnDisableCount()).toBe(1);
+
+      component.onSubmit();
+      expect(updateProductSpy).toHaveBeenCalledTimes(1);
+      const arg = updateProductSpy.mock.calls[0][0];
+      expect(arg.payload.hasVariants).toBe(false);
+      expect(arg.payload.variantsJson).toBe('[]');
     });
 
     it('submits valid variantsJson payload on create', () => {
@@ -364,6 +428,98 @@ describe('Product Variants Angular Integration', () => {
 
       component.onBarcodeScanned('INACTIVE-BC');
       expect(component.cart().length).toBe(0);
+    });
+  });
+
+  describe('ProductDetailsPage variant removal with transaction history', () => {
+    it('enables deleting history-linked variant using archive confirmation and calls deleteVariant API', async () => {
+      const deleteVariantSpy = vi.fn().mockReturnValue(
+        of({
+          variantId: 'var-s',
+          productId: 'prod-1',
+          variantName: 'S',
+          sku: 'FS001-S',
+          softDeleted: true,
+          permanentlyDeleted: false,
+          message: 'Variant archived safely.',
+        })
+      );
+      const confirmWarningSpy = vi.fn().mockReturnValue(of(true));
+      const historyVariant: ProductVariant = {
+        id: 'var-s',
+        productId: 'prod-1',
+        name: 'S',
+        sku: 'FS001-S',
+        combinationKey: 'size=s',
+        price: 500,
+        cost: 250,
+        purchasePrice: 250,
+        stockQuantity: 3,
+        minimumStockLevel: 1,
+        reorderLevel: 1,
+        isActive: true,
+        hasTransactionHistory: true,
+        createdAt: '2026-12-11T00:00:00Z',
+        attributes: [{ attributeId: 'a-1', valueId: 'v-1', attributeName: 'Size', value: 'S', displayOrder: 0 }],
+      };
+
+      await TestBed.configureTestingModule({
+        imports: [ProductDetailsPage],
+        providers: [
+          provideNoopAnimations(),
+          provideRouter([]),
+          provideTransloco({ config: { availableLangs: ['en'], defaultLang: 'en' } }),
+          { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: 'prod-1' }) } } },
+          {
+            provide: ProductService,
+            useValue: {
+              getById: vi.fn().mockReturnValue(
+                of({
+                  id: 'prod-1',
+                  name: 'Fashion Shirt',
+                  sku: 'FS001',
+                  description: '',
+                  price: 500,
+                  cost: 250,
+                  quantityInStock: 3,
+                  hasVariants: true,
+                  isActive: true,
+                  categoryId: 'cat-1',
+                  supplierId: null,
+                  createdAt: '2026-12-11T00:00:00Z',
+                  updatedAt: null,
+                  variants: [historyVariant],
+                })
+              ),
+              deleteVariant: deleteVariantSpy,
+              setVariantStatus: vi.fn(),
+            },
+          },
+          { provide: CategoryService, useValue: { getAll: vi.fn().mockReturnValue(of([])) } },
+          { provide: SupplierService, useValue: { getAll: vi.fn().mockReturnValue(of([])) } },
+          { provide: AuthStore, useValue: { userRole: signal('Admin') } },
+          { provide: MatSnackBar, useValue: { open: vi.fn() } },
+          {
+            provide: ConfirmDialogService,
+            useValue: {
+              confirmWarning: confirmWarningSpy,
+              confirmDelete: vi.fn().mockReturnValue(of(true)),
+            },
+          },
+        ],
+      }).compileComponents();
+
+      const fixture = TestBed.createComponent(ProductDetailsPage);
+      fixture.detectChanges();
+
+      const deleteButtons = fixture.nativeElement.querySelectorAll('.pv-actions button[color="warn"]');
+      expect(deleteButtons.length).toBe(1);
+      expect(deleteButtons[0].disabled).toBe(false);
+
+      deleteButtons[0].click();
+      expect(confirmWarningSpy).toHaveBeenCalledTimes(1);
+      expect(deleteVariantSpy).toHaveBeenCalledWith('var-s');
+      fixture.destroy();
     });
   });
 });

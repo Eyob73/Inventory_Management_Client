@@ -32,6 +32,7 @@ import { BottleTypesService } from '../../core/services/bottle-types';
 import { environment } from '../../../environments/environment';
 import { TenantApiService } from '../../services/tenant';
 import { BarcodeScannerDialog } from '../../shared/components/barcode-scanner-dialog/barcode-scanner-dialog';
+import { ConfirmDialogService } from '../../ui/confirm-dialog/confirm-dialog.service';
 import { setDraft, getDraft, removeDraft } from '../../utils/draft-storage';
 
 export interface AttributeBuilderRow {
@@ -95,6 +96,7 @@ export class AddProducts implements OnInit {
   private tenantService = inject(TenantApiService);
   private platformId = inject(PLATFORM_ID);
   private dialog = inject(MatDialog);
+  private confirmDialog = inject(ConfirmDialogService);
 
   isError = signal(false);
   submissionStatus = signal<string | null>(null);
@@ -107,9 +109,19 @@ export class AddProducts implements OnInit {
   readonly tenantAttributes = signal<VariantAttribute[]>([]);
   readonly attributeRows = signal<AttributeBuilderRow[]>([]);
   readonly variantRows = signal<VariantEditorRow[]>([]);
+  readonly hasVariantsEnabled = signal(false);
   readonly variantFilter = signal('');
   readonly variantValidationError = signal<string | null>(null);
   private variantImageFiles = new Map<string, File>();
+
+  readonly persistedVariantsToRemoveCount = computed(() =>
+    !this.hasVariantsEnabled() ? this.variantRows().filter((r) => !!r.id).length : 0
+  );
+  readonly archivedOnDisableCount = computed(() =>
+    !this.hasVariantsEnabled()
+      ? this.variantRows().filter((r) => !!r.id && r.hasTransactionHistory).length
+      : 0
+  );
 
   readonly totalVariantStock = computed(() =>
     this.variantRows().reduce((sum, v) => sum + (Number(v.stockQuantity) || 0), 0)
@@ -218,6 +230,7 @@ export class AddProducts implements OnInit {
               if (Array.isArray(variantRows)) {
                 this.variantRows.set(variantRows);
               }
+              this.onHasVariantsToggle(!!formPatch.hasVariants);
             } catch (e) {
               console.error('Failed to restore draft', e);
             }
@@ -249,6 +262,7 @@ export class AddProducts implements OnInit {
   }
 
   onHasVariantsToggle(enabled: boolean): void {
+    this.hasVariantsEnabled.set(enabled);
     this.variantValidationError.set(null);
     if (enabled && this.attributeRows().length === 0) {
       this.addAttributeRow('Size');
@@ -257,10 +271,20 @@ export class AddProducts implements OnInit {
       this.productForm.controls.price.clearValidators();
       this.productForm.controls.price.setValidators([Validators.min(0)]);
     } else {
+      const currentPrice = this.productForm.controls.price.value;
+      if ((currentPrice === null || currentPrice === undefined) && this.variantRows().length > 0) {
+        const fallbackPrice = Math.min(...this.variantRows().map((r) => Number(r.price) || 0));
+        this.productForm.controls.price.setValue(fallbackPrice);
+      }
       this.productForm.controls.price.setValidators([Validators.required, Validators.min(0)]);
     }
     this.productForm.controls.price.updateValueAndValidity();
     this.saveDraftSnapshot();
+  }
+
+  disableVariantsFromEmpty(): void {
+    this.productForm.patchValue({ hasVariants: false });
+    this.onHasVariantsToggle(false);
   }
 
   addAttributeRow(defaultName = ''): void {
@@ -514,15 +538,30 @@ export class AddProducts implements OnInit {
   removeVariantRow(tempKey: string): void {
     const row = this.variantRows().find((r) => r.tempKey === tempKey);
     if (!row) return;
-    if (row.hasTransactionHistory) {
-      this.variantValidationError.set(
-        `Variant "${row.name}" has transaction history and cannot be removed. Deactivate it instead.`
-      );
+
+    const applyRemoval = () => {
+      this.variantValidationError.set(null);
+      this.variantImageFiles.delete(tempKey);
+      this.variantRows.update((rows) => rows.filter((r) => r.tempKey !== tempKey));
+      this.saveDraftSnapshot();
+    };
+
+    if (row.id && row.hasTransactionHistory) {
+      this.confirmDialog
+        .confirmWarning(
+          'Archive Variant',
+          `Variant "${row.name}" (${row.sku}) has historical sales, purchases, or stock movements. Removing it will safely archive it upon save while keeping all historical records intact. Continue?`,
+          'Remove & Archive'
+        )
+        .subscribe((confirmed) => {
+          if (confirmed) {
+            applyRemoval();
+          }
+        });
       return;
     }
-    this.variantImageFiles.delete(tempKey);
-    this.variantRows.update((rows) => rows.filter((r) => r.tempKey !== tempKey));
-    this.saveDraftSnapshot();
+
+    applyRemoval();
   }
 
   onVariantImageSelected(event: Event, tempKey: string): void {

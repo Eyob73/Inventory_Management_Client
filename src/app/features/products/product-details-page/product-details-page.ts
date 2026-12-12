@@ -78,15 +78,26 @@ export class ProductDetailsPage implements OnInit {
 
   onDeleteVariant(variant: ProductVariant): void {
     if (!this.canEdit()) return;
-    this.confirmDialog.confirmDelete('Variant', variant.name).subscribe((confirmed) => {
+    const confirm$ = variant.hasTransactionHistory
+      ? this.confirmDialog.confirmWarning(
+          'Archive Variant',
+          `Variant "${variant.name}" (${variant.sku}) has sales, purchase, or inventory history. Removing it will archive it so it cannot be used in new transactions while keeping all historical records intact.`,
+          'Remove & Archive'
+        )
+      : this.confirmDialog.confirmDelete('Variant', `${variant.name} (${variant.sku})`);
+
+    confirm$.subscribe((confirmed) => {
       if (!confirmed) return;
       this.productService.deleteVariant(variant.id).subscribe({
-        next: () => {
-          this.snackBar.open(`Variant "${variant.name}" deleted.`, 'Close', { duration: 3000 });
+        next: (res) => {
+          const defaultMsg = variant.hasTransactionHistory
+            ? `Variant "${variant.name}" archived safely; historical transactions preserved.`
+            : `Variant "${variant.name}" permanently deleted.`;
+          this.snackBar.open(res?.message || defaultMsg, 'Close', { duration: 4000 });
           if (this.product()?.id) this.load(this.product()!.id);
         },
         error: (err) => {
-          this.snackBar.open(err?.error || 'Cannot delete variant with transaction history.', 'Close', { duration: 5000 });
+          this.snackBar.open(err?.error || 'Failed to remove variant.', 'Close', { duration: 5000 });
         },
       });
     });

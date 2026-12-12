@@ -87,6 +87,16 @@ export interface ProductVariantSearchFilter {
     pageSize?: number;
 }
 
+export interface DeleteVariantResult {
+    variantId: string;
+    productId: string;
+    variantName: string;
+    sku: string;
+    softDeleted: boolean;
+    permanentlyDeleted: boolean;
+    message: string;
+}
+
 export interface Product {
     id: string;
     name: string;

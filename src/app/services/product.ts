@@ -7,6 +7,7 @@ import {
   VariantAttribute,
   ProductVariantSearchFilter,
   PagedResult,
+  DeleteVariantResult,
 } from '../models/products.model';
 import { environment } from '../../environments/environment';
 
@@ -119,7 +120,7 @@ export class ProductService {
   }
 
   deleteVariant(variantId: string) {
-    return this.http.delete<void>(`${this.apiBaseUrl}/variants/${variantId}`);
+    return this.http.delete<DeleteVariantResult>(`${this.apiBaseUrl}/variants/${variantId}`);
   }
 
   private buildProductFormData(

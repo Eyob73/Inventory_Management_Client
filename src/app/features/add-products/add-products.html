@@ -246,6 +246,24 @@
             </div>
         }
 
+        @if (isEditMode() && !hasVariantsEnabled() && persistedVariantsToRemoveCount() > 0) {
+            <div class="variant-disable-notice">
+                <mat-icon>archive</mat-icon>
+                <div class="variant-disable-notice__text">
+                    <strong>Disabling variants on save:</strong>
+                    @if (archivedOnDisableCount() > 0) {
+                        <span>
+                            {{ archivedOnDisableCount() }} variant(s) with transaction history will be safely archived (past sales, purchases, and stock history remain intact and unselectable for new transactions), and {{ persistedVariantsToRemoveCount() - archivedOnDisableCount() }} unreferenced variant(s) will be permanently removed.
+                        </span>
+                    } @else {
+                        <span>
+                            {{ persistedVariantsToRemoveCount() }} unreferenced variant(s) will be permanently removed when you save.
+                        </span>
+                    }
+                </div>
+            </div>
+        }
+
         @if (productForm.get('hasVariants')?.value) {
             <!-- Step 1: Variant Attributes & Values -->
             <div class="variant-builder-block">
@@ -383,8 +401,8 @@
                                                 <span class="attr-pill">{{ attr.attributeName }}: {{ attr.value }}</span>
                                             }
                                             @if (v.hasTransactionHistory) {
-                                                <span class="history-pill" matTooltip="Has purchases/sales/inventory history — cannot delete, can deactivate">
-                                                    <mat-icon>lock</mat-icon> History locked
+                                                <span class="history-pill" matTooltip="Has sales, purchase, or stock history — removing will safely archive it while preserving historical records">
+                                                    <mat-icon>history</mat-icon> History linked
                                                 </span>
                                             }
                                             @if (!v.isActive) {
@@ -406,8 +424,7 @@
 
                                     <button mat-icon-button type="button" class="variant-card__remove"
                                         (click)="removeVariantRow(v.tempKey)"
-                                        [disabled]="v.hasTransactionHistory"
-                                        [matTooltip]="v.hasTransactionHistory ? 'Cannot delete variant with transaction history. Deactivate instead.' : 'Remove variant'">
+                                        [matTooltip]="v.hasTransactionHistory ? 'Remove variant (archives safely & preserves history)' : 'Remove variant'">
                                         <mat-icon>delete_outline</mat-icon>
                                     </button>
                                 </div>
@@ -474,6 +491,12 @@
                 <div class="variant-empty-state">
                     <mat-icon>style</mat-icon>
                     <p>{{ t('addProducts.noVariantsGenerated') }}</p>
+                    @if (isEditMode()) {
+                        <button mat-stroked-button type="button" class="add-variant-btn" (click)="disableVariantsFromEmpty()">
+                            <mat-icon>layers_clear</mat-icon>
+                            <span>Convert to Simple Product</span>
+                        </button>
+                    }
                 </div>
             }
         }
