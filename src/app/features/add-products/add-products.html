@@ -142,11 +142,15 @@
 
         <div class="form-row form-row--2">
             <mat-form-field appearance="outline" class="form-field-full stock-field" subscriptSizing="dynamic">
-                <mat-label>{{ t('addProducts.currentStock') }}</mat-label>
-                <input matInput type="number" id="stock" formControlName="stock" placeholder="0" readonly>
+                <mat-label>{{ isEditMode() ? t('addProducts.currentStock') : (productForm.get('hasVariants')?.value ? t('addProducts.totalVariantStock') : t('addProducts.openingStock')) }}</mat-label>
+                @if (productForm.get('hasVariants')?.value) {
+                    <input matInput type="number" [value]="totalVariantStock()" readonly>
+                } @else {
+                    <input matInput type="number" id="stock" formControlName="stock" placeholder="0" min="0" [readonly]="isEditMode()">
+                }
                 <mat-hint class="stock-hint">
                     <mat-icon class="stock-hint__icon">info</mat-icon>
-                    <span>{{ t('addProducts.stockHint') }}</span>
+                    <span>{{ productForm.get('hasVariants')?.value ? t('addProducts.variantStockAutoHint') : t('addProducts.stockHint') }}</span>
                 </mat-hint>
             </mat-form-field>
 
@@ -156,6 +160,18 @@
                 @if (isInvalid('minimumStock')) {
                 <mat-error>{{ t('addProducts.minStockErr') }}</mat-error>
                 }
+            </mat-form-field>
+        </div>
+
+        <div class="form-row form-row--2">
+            <mat-form-field appearance="outline" class="form-field-full" subscriptSizing="dynamic">
+                <mat-label>{{ t('addProducts.reorderLevel') }}</mat-label>
+                <input matInput type="number" id="reorderLevel" formControlName="reorderLevel" placeholder="0" min="0">
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="form-field-full" subscriptSizing="dynamic">
+                <mat-label>{{ t('addProducts.maxStockLevel') }}</mat-label>
+                <input matInput type="number" id="maximumStockLevel" formControlName="maximumStockLevel" placeholder="Optional" min="0">
             </mat-form-field>
         </div>
 
@@ -204,45 +220,263 @@
     }
 
     <!-- Variants Section -->
-    <section class="product-form__section" formArrayName="variants">
+    <section class="product-form__section">
         <div class="product-form__section-header">
             <div>
                 <h2 class="product-form__section-title">{{ t('addProducts.variants') }}</h2>
                 <p class="product-form__section-hint">{{ t('addProducts.variantsHint') }}</p>
             </div>
-            <button mat-stroked-button type="button" class="add-variant-btn" (click)="addVariant()">
-                <mat-icon>add</mat-icon>
-                <span>{{ t('addProducts.addVariant') }}</span>
-            </button>
+            <div class="toggle-card variant-master-toggle">
+                <div class="toggle-info">
+                    <span class="toggle-title">{{ t('addProducts.enableVariants') }}</span>
+                    <span class="toggle-sub">{{ t('addProducts.enableVariantsSub') }}</span>
+                </div>
+                <mat-slide-toggle
+                    id="hasVariants"
+                    formControlName="hasVariants"
+                    color="primary"
+                    (change)="onHasVariantsToggle($event.checked)">
+                </mat-slide-toggle>
+            </div>
         </div>
 
-        <div class="variant-list">
-            @for (variant of variants.controls; let i = $index; track variant) {
-            <div class="variant-card" [formGroupName]="i">
-                <div class="variant-card__fields">
-                    <mat-form-field appearance="outline" class="form-field-full" subscriptSizing="dynamic">
-                        <mat-label>{{ t('addProducts.variantName') }}</mat-label>
-                        <input matInput formControlName="name" [placeholder]="t('addProducts.egSize')">
-                    </mat-form-field>
+        @if (variantValidationError()) {
+            <div class="product-form__status product-form__status--error" style="margin-bottom: 16px;">
+                <p>{{ variantValidationError() }}</p>
+            </div>
+        }
 
-                    <mat-form-field appearance="outline" class="form-field-full" subscriptSizing="dynamic">
-                        <mat-label>{{ t('addProducts.variantValue') }}</mat-label>
-                        <input matInput formControlName="value" [placeholder]="t('addProducts.egMedium')">
-                    </mat-form-field>
+        @if (productForm.get('hasVariants')?.value) {
+            <!-- Step 1: Variant Attributes & Values -->
+            <div class="variant-builder-block">
+                <div class="variant-builder-block__top">
+                    <div>
+                        <h3 class="variant-subhead">{{ t('addProducts.variantAttributes') }}</h3>
+                        <p class="variant-subhint">{{ t('addProducts.variantAttributesHint') }}</p>
+                    </div>
+                    <button mat-stroked-button type="button" class="add-variant-btn" (click)="addAttributeRow()">
+                        <mat-icon>add</mat-icon>
+                        <span>{{ t('addProducts.addAttribute') }}</span>
+                    </button>
+                </div>
 
-                    <mat-form-field appearance="outline" class="form-field-full variant-field--narrow" subscriptSizing="dynamic">
-                        <mat-label>{{ t('addProducts.variantStock') }}</mat-label>
-                        <input matInput type="number" formControlName="stock" placeholder="0" min="0">
+                <div class="attribute-presets">
+                    <span class="preset-label">{{ t('addProducts.quickAttributes') }}:</span>
+                    @for (preset of attributePresets; track preset) {
+                        <button type="button" class="preset-chip" (click)="addAttributeRow(preset)">+ {{ preset }}</button>
+                    }
+                </div>
+
+                <div class="attribute-rows">
+                    @for (attr of attributeRows(); let i = $index; track attr.tempId) {
+                        <div class="attribute-card">
+                            <div class="attribute-card__header">
+                                <mat-form-field appearance="outline" class="attribute-name-field" subscriptSizing="dynamic">
+                                    <mat-label>{{ t('addProducts.attributeName') }}</mat-label>
+                                    <input matInput [ngModel]="attr.name" [ngModelOptions]="{standalone: true}"
+                                        (ngModelChange)="onAttributeNameChange(i, $event)"
+                                        placeholder="e.g., Size, Color, RAM">
+                                </mat-form-field>
+
+                                <div class="attribute-value-input-wrap">
+                                    <mat-form-field appearance="outline" class="form-field-full" subscriptSizing="dynamic">
+                                        <mat-label>{{ t('addProducts.attributeValues') }}</mat-label>
+                                        <input matInput [ngModel]="attr.pendingValue" [ngModelOptions]="{standalone: true}"
+                                            (ngModelChange)="onPendingValueChange(i, $event)"
+                                            (keydown)="onPendingKeydown($event, i)"
+                                            placeholder="Type value & press Enter (or comma-separated)">
+                                    </mat-form-field>
+                                    <button mat-stroked-button type="button" class="add-val-btn" (click)="addAttributeValue(i)">
+                                        <mat-icon>add</mat-icon>
+                                        <span>Add</span>
+                                    </button>
+                                </div>
+
+                                <button mat-icon-button type="button" class="attribute-remove-btn"
+                                    (click)="removeAttributeRow(i)" title="Remove attribute">
+                                    <mat-icon>delete_outline</mat-icon>
+                                </button>
+                            </div>
+
+                            @if (attr.values.length > 0) {
+                                <div class="value-chips">
+                                    @for (val of attr.values; let vi = $index; track val) {
+                                        <span class="value-chip">
+                                            <span>{{ val }}</span>
+                                            <button type="button" (click)="removeAttributeValue(i, vi)" aria-label="Remove value">
+                                                <mat-icon>close</mat-icon>
+                                            </button>
+                                        </span>
+                                    }
+                                </div>
+                            }
+
+                            @if (getPresetValuesForAttribute(attr.name).length > 0) {
+                                <div class="suggested-values">
+                                    <span class="preset-label">Existing values:</span>
+                                    @for (sv of getPresetValuesForAttribute(attr.name); track sv) {
+                                        <button type="button" class="preset-chip preset-chip--sm" (click)="addAttributeValue(i, sv)">+ {{ sv }}</button>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+
+                <div class="variant-builder-actions">
+                    <button mat-flat-button type="button" class="btn-generate-variants" (click)="generateCombinations()">
+                        <mat-icon>auto_awesome</mat-icon>
+                        <span>{{ t('addProducts.generateCombinations') }}</span>
+                    </button>
+
+                    @if (variantRows().length > 0) {
+                        <button mat-stroked-button type="button" class="add-variant-btn" (click)="regenerateAllSkus()">
+                            <mat-icon>qr_code</mat-icon>
+                            <span>{{ t('addProducts.autoGenerateSkus') }}</span>
+                        </button>
+                        <button mat-stroked-button type="button" class="add-variant-btn" (click)="applyBasePricingToAllVariants()">
+                            <mat-icon>content_copy</mat-icon>
+                            <span>{{ t('addProducts.applyBasePricing') }}</span>
+                        </button>
+                    }
+                </div>
+            </div>
+
+            <!-- Step 2: Generated Variants Review & Customization -->
+            @if (variantRows().length > 0) {
+                <div class="variant-table-toolbar">
+                    <div class="variant-summary-badges">
+                        <span class="summary-badge summary-badge--primary">{{ variantRows().length }} {{ t('addProducts.variantsCount') }}</span>
+                        <span class="summary-badge">{{ t('addProducts.totalVariantStock') }}: {{ totalVariantStock() }}</span>
+                    </div>
+                    <mat-form-field appearance="outline" class="variant-search-field" subscriptSizing="dynamic">
+                        <mat-label>{{ t('addProducts.filterVariants') }}</mat-label>
+                        <input matInput [ngModel]="variantFilter()" [ngModelOptions]="{standalone: true}"
+                            (ngModelChange)="variantFilter.set($event)" placeholder="Search SKU, barcode, option...">
+                        <mat-icon matSuffix>search</mat-icon>
                     </mat-form-field>
                 </div>
 
-                <button mat-icon-button type="button" class="variant-card__remove" (click)="removeVariant(i)"
-                    [disabled]="variants.length === 1" [attr.aria-label]="t('addProducts.removeVariant')" [title]="t('addProducts.removeVariant')">
-                    <mat-icon>delete_outline</mat-icon>
-                </button>
-            </div>
+                <div class="generated-variant-list">
+                    @for (v of filteredVariantRows(); track v.tempKey) {
+                        <div class="variant-editor-card" [class.variant-editor-card--inactive]="!v.isActive">
+                            <div class="variant-editor-card__head">
+                                <div class="variant-title-group">
+                                    <div class="variant-image-thumb">
+                                        @if (v.imagePreview) {
+                                            <img [src]="v.imagePreview" [alt]="v.name">
+                                            <button type="button" class="thumb-remove-btn" (click)="removeVariantImage(v.tempKey)" title="Remove variant image">
+                                                <mat-icon>close</mat-icon>
+                                            </button>
+                                        } @else {
+                                            <label class="thumb-upload-label" [title]="t('addProducts.uploadVariantImage')">
+                                                <mat-icon>add_a_photo</mat-icon>
+                                                <input type="file" class="visually-hidden" accept=".jpg,.jpeg,.png,.webp"
+                                                    (change)="onVariantImageSelected($event, v.tempKey)">
+                                            </label>
+                                        }
+                                    </div>
+                                    <div>
+                                        <div class="variant-combo-name">{{ v.name }}</div>
+                                        <div class="variant-combo-pills">
+                                            @for (attr of v.attributes; track attr.attributeName) {
+                                                <span class="attr-pill">{{ attr.attributeName }}: {{ attr.value }}</span>
+                                            }
+                                            @if (v.hasTransactionHistory) {
+                                                <span class="history-pill" matTooltip="Has purchases/sales/inventory history — cannot delete, can deactivate">
+                                                    <mat-icon>lock</mat-icon> History locked
+                                                </span>
+                                            }
+                                            @if (!v.isActive) {
+                                                <span class="inactive-pill">Inactive</span>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="variant-head-actions">
+                                    <mat-slide-toggle
+                                        [checked]="v.isActive"
+                                        [ngModel]="v.isActive"
+                                        [ngModelOptions]="{standalone: true}"
+                                        (ngModelChange)="updateVariantField(v.tempKey, 'isActive', $event)"
+                                        color="primary">
+                                        <span class="toggle-mini-label">{{ v.isActive ? 'Active' : 'Inactive' }}</span>
+                                    </mat-slide-toggle>
+
+                                    <button mat-icon-button type="button" class="variant-card__remove"
+                                        (click)="removeVariantRow(v.tempKey)"
+                                        [disabled]="v.hasTransactionHistory"
+                                        [matTooltip]="v.hasTransactionHistory ? 'Cannot delete variant with transaction history. Deactivate instead.' : 'Remove variant'">
+                                        <mat-icon>delete_outline</mat-icon>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="variant-editor-grid">
+                                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                                    <mat-label>SKU</mat-label>
+                                    <input matInput [ngModel]="v.sku" [ngModelOptions]="{standalone: true}"
+                                        (ngModelChange)="updateVariantField(v.tempKey, 'sku', $event)" required>
+                                </mat-form-field>
+
+                                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                                    <mat-label>Barcode</mat-label>
+                                    <input matInput [ngModel]="v.barcode" [ngModelOptions]="{standalone: true}"
+                                        (ngModelChange)="updateVariantField(v.tempKey, 'barcode', $event)" placeholder="Optional">
+                                    <button mat-icon-button matSuffix type="button" (click)="openVariantBarcodeScanner(v.tempKey)" title="Scan barcode">
+                                        <mat-icon>camera_alt</mat-icon>
+                                    </button>
+                                </mat-form-field>
+
+                                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                                    <mat-label>Selling Price (ETB)</mat-label>
+                                    <input matInput type="number" min="0" step="0.01" [ngModel]="v.price" [ngModelOptions]="{standalone: true}"
+                                        (ngModelChange)="updateVariantField(v.tempKey, 'price', +$event)">
+                                </mat-form-field>
+
+                                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                                    <mat-label>Cost / Purchase (ETB)</mat-label>
+                                    <input matInput type="number" min="0" step="0.01" [ngModel]="v.cost" [ngModelOptions]="{standalone: true}"
+                                        (ngModelChange)="updateVariantField(v.tempKey, 'cost', +$event); updateVariantField(v.tempKey, 'purchasePrice', +$event)">
+                                </mat-form-field>
+
+                                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                                    <mat-label>{{ v.id ? 'Current Stock' : 'Opening Stock' }}</mat-label>
+                                    <input matInput type="number" min="0" [ngModel]="v.stockQuantity" [ngModelOptions]="{standalone: true}"
+                                        [readonly]="!!v.id"
+                                        (ngModelChange)="updateVariantField(v.tempKey, 'stockQuantity', +$event)">
+                                </mat-form-field>
+
+                                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                                    <mat-label>Min Stock</mat-label>
+                                    <input matInput type="number" min="0" [ngModel]="v.minimumStockLevel" [ngModelOptions]="{standalone: true}"
+                                        (ngModelChange)="updateVariantField(v.tempKey, 'minimumStockLevel', +$event)">
+                                </mat-form-field>
+
+                                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                                    <mat-label>Reorder Level</mat-label>
+                                    <input matInput type="number" min="0" [ngModel]="v.reorderLevel" [ngModelOptions]="{standalone: true}"
+                                        (ngModelChange)="updateVariantField(v.tempKey, 'reorderLevel', +$event)">
+                                </mat-form-field>
+
+                                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                                    <mat-label>Max Stock</mat-label>
+                                    <input matInput type="number" min="0" [ngModel]="v.maximumStockLevel" [ngModelOptions]="{standalone: true}"
+                                        (ngModelChange)="updateVariantField(v.tempKey, 'maximumStockLevel', $event === '' || $event === null ? null : +$event)"
+                                        placeholder="Optional">
+                                </mat-form-field>
+                            </div>
+                        </div>
+                    }
+                </div>
+            } @else {
+                <div class="variant-empty-state">
+                    <mat-icon>style</mat-icon>
+                    <p>{{ t('addProducts.noVariantsGenerated') }}</p>
+                </div>
             }
-        </div>
+        }
     </section>
 
     <!-- Form Footer Actions -->

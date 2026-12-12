@@ -5,12 +5,14 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { MatIconModule } from '@angular/material/icon';
-import { Product } from '../../../models/products.model';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { Product, ProductVariant } from '../../../models/products.model';
 import { ProductService } from '../../../services/product';
 import { CategoryService } from '../../../services/category';
 import { SupplierService } from '../../../services/supplier';
 import { AuthStore } from '../../../store/auth.store';
 import { canEditProduct, canViewProductCost } from '../../../utils/product-permissions';
+import { ConfirmDialogService } from '../../../ui/confirm-dialog/confirm-dialog.service';
 import { ProductDetails } from '../product-details/product-details';
 
 @Component({
@@ -28,6 +30,8 @@ export class ProductDetailsPage implements OnInit {
   private categoryService = inject(CategoryService);
   private supplierService = inject(SupplierService);
   private authStore = inject(AuthStore);
+  private snackBar = inject(MatSnackBar);
+  private confirmDialog = inject(ConfirmDialogService);
 
   readonly product = signal<Product | null>(null);
   readonly categoryName = signal<string | null>(null);
@@ -52,6 +56,40 @@ export class ProductDetailsPage implements OnInit {
     const id = this.product()?.id;
     if (!id || !this.canEdit()) return;
     this.router.navigate(['/products', id, 'edit']);
+  }
+
+  onToggleVariantStatus(variant: ProductVariant): void {
+    if (!this.canEdit()) return;
+    const nextState = !variant.isActive;
+    this.productService.setVariantStatus(variant.id, nextState).subscribe({
+      next: () => {
+        this.snackBar.open(
+          `Variant "${variant.name}" ${nextState ? 'activated' : 'deactivated'}.`,
+          'Close',
+          { duration: 3000 }
+        );
+        if (this.product()?.id) this.load(this.product()!.id);
+      },
+      error: (err) => {
+        this.snackBar.open(err?.error || 'Failed to update variant status.', 'Close', { duration: 4000 });
+      },
+    });
+  }
+
+  onDeleteVariant(variant: ProductVariant): void {
+    if (!this.canEdit()) return;
+    this.confirmDialog.confirmDelete('Variant', variant.name).subscribe((confirmed) => {
+      if (!confirmed) return;
+      this.productService.deleteVariant(variant.id).subscribe({
+        next: () => {
+          this.snackBar.open(`Variant "${variant.name}" deleted.`, 'Close', { duration: 3000 });
+          if (this.product()?.id) this.load(this.product()!.id);
+        },
+        error: (err) => {
+          this.snackBar.open(err?.error || 'Cannot delete variant with transaction history.', 'Close', { duration: 5000 });
+        },
+      });
+    });
   }
 
   private load(id: string): void {

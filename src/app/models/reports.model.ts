@@ -52,10 +52,13 @@ export interface DashboardReport {
   totalCustomers: PeriodMetric;
   totalSuppliers: PeriodMetric;
   lowStockProducts: number;
+  lowStockVariants?: number;
   outOfStockProducts: number;
+  totalVariants?: number;
   salesOverTime: ChartPoint[];
   purchasesOverTime: ChartPoint[];
   topProducts: NamedAmount[];
+  topVariants?: NamedAmount[];
   salesByCategory: NamedAmount[];
 }
 
@@ -86,6 +89,7 @@ export interface SalesReport {
   salesByWeek: ChartPoint[];
   salesByMonth: ChartPoint[];
   topSellingProducts: NamedAmount[];
+  topSellingVariants?: NamedAmount[];
   salesByCategory: NamedAmount[];
 }
 
@@ -117,21 +121,29 @@ export interface PurchasesReport {
 
 export interface InventoryReportSummary {
   totalProducts: number;
+  totalParentProducts?: number;
+  totalVariants?: number;
   totalStockQuantity: number;
   inventoryValue: number;
   inventorySellingValue?: number;
   lowStockProducts: number;
+  lowStockVariants?: number;
   outOfStockProducts: number;
   criticalStockProducts: number;
 }
 
 export interface InventoryReportRow {
   productId: string;
+  productVariantId?: string | null;
   product: string;
+  variantName?: string | null;
+  isVariant?: boolean;
   sku: string;
   category: string;
   currentStock: number;
   minimumStock: number;
+  reorderLevel?: number;
+  maximumStockLevel?: number | null;
   sellingPrice: number;
   unitCost: number;
   inventoryValue: number;
@@ -153,7 +165,9 @@ export interface LowStockReport {
 
 export interface ProductPerformanceRow {
   productId: string;
+  productVariantId?: string | null;
   productName: string;
+  variantName?: string | null;
   sku: string;
   category: string;
   unitsSold: number;
@@ -166,6 +180,7 @@ export interface ProductPerformanceRow {
 export interface ProductPerformanceReport {
   table: PagedResult<ProductPerformanceRow>;
   topSelling: ProductPerformanceRow[];
+  topSellingVariants?: ProductPerformanceRow[];
   leastSelling: ProductPerformanceRow[];
   mostProfitable: ProductPerformanceRow[];
   noSales: ProductPerformanceRow[];
@@ -226,7 +241,11 @@ export interface ProfitReport {
 export interface StockMovementRow {
   id: string;
   date: string;
+  productId?: string;
+  productVariantId?: string | null;
   product: string;
+  variantName?: string | null;
+  sku?: string | null;
   transactionType: string;
   quantityChange: number;
   previousStock: number;

@@ -1,9 +1,14 @@
+import { VariantAttributeValueSelection } from './products.model';
+
 export interface PurchaseLine {
   id?: string;
   purchaseId?: string;
   productId: string;
   productName?: string;
+  productVariantId?: string | null;
+  variantName?: string | null;
   sku?: string;
+  variantAttributes?: VariantAttributeValueSelection[];
   quantity: number;
   unitCost: number;
   totalCost?: number;
@@ -26,7 +31,9 @@ export interface Purchase {
 
 export interface PurchaseLineInput {
   productId: string;
+  productVariantId?: string | null;
   quantity: number;
+  unitCost?: number | null;
 }
 
 export interface CreatePurchaseDto {

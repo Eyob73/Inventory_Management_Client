@@ -1,9 +1,14 @@
+import { VariantAttributeValueSelection } from './products.model';
+
 export interface SaleItem {
   id?: string;
   saleId?: string;
   productId: string;
   productName: string;
+  productVariantId?: string | null;
+  variantName?: string | null;
   sku: string;
+  variantAttributes?: VariantAttributeValueSelection[];
   quantity: number;
   unitPrice: number;
   discountAmount: number;
@@ -15,6 +20,7 @@ export interface SaleItem {
 
 export interface CreateSaleItemRequest {
   productId: string;
+  productVariantId?: string | null;
   quantity: number;
   unitPrice: number;
   discountAmount: number;

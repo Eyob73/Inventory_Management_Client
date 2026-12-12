@@ -1,6 +1,13 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Product, PagedProductResponse, ProductQueryFilter } from '../models/products.model';
+import {
+  Product,
+  PagedProductResponse,
+  ProductVariant,
+  VariantAttribute,
+  ProductVariantSearchFilter,
+  PagedResult,
+} from '../models/products.model';
 import { environment } from '../../environments/environment';
 
 export interface ProductPayload {
@@ -21,6 +28,7 @@ export interface ProductPayload {
 export class ProductService {
   private http = inject(HttpClient);
   private baseUrl = `${environment.apiUrl}/Products`;
+  private apiBaseUrl = environment.apiUrl;
 
   getAll(pageIndex = 1, pageSize = 10, search?: string, categoryId?: string, status?: number) {
     let params = new HttpParams()
@@ -53,48 +61,110 @@ export class ProductService {
   }
 
   getByBarcode(barcode: string) {
-    return this.http.get<Product>(`${this.baseUrl}/barcode/${barcode}`);
+    return this.http.get<Product>(`${this.baseUrl}/barcode/${encodeURIComponent(barcode)}`);
   }
 
-  create(product: Partial<Product>, image?: File) {
-    const formData = new FormData();
-    Object.keys(product).forEach((key) => {
-      const val = (product as any)[key];
-      if (val !== null && val !== undefined) {
-        if (val === '' && (key === 'categoryId' || key === 'supplierId' || key === 'id')) {
-          return;
-        }
-        formData.append(key, val.toString());
-      }
-    });
-    if (image) {
-      formData.append('image', image);
-    }
+  create(
+    product: Partial<Product>,
+    image?: File,
+    variantImages?: Record<string, File>
+  ) {
+    const formData = this.buildProductFormData(product, image, false, variantImages);
     return this.http.post<Product>(this.baseUrl, formData);
   }
 
-  update(id: string, product: Partial<Product>, image?: File, removeImage: boolean = false) {
+  update(
+    id: string,
+    product: Partial<Product>,
+    image?: File,
+    removeImage: boolean = false,
+    variantImages?: Record<string, File>
+  ) {
+    const formData = this.buildProductFormData(product, image, removeImage, variantImages);
+    formData.append('id', id);
+    return this.http.put<Product>(`${this.baseUrl}/${id}`, formData);
+  }
+
+  delete(id: string) {
+    return this.http.delete<void>(`${this.baseUrl}/${id}`);
+  }
+
+  // Variant APIs
+  getTenantVariantAttributes() {
+    return this.http.get<VariantAttribute[]>(`${this.apiBaseUrl}/variants/attributes`);
+  }
+
+  getProductVariants(productId: string) {
+    return this.http.get<ProductVariant[]>(`${this.baseUrl}/${productId}/variants`);
+  }
+
+  searchVariants(filter: ProductVariantSearchFilter) {
+    let params = new HttpParams();
+    if (filter.productId) params = params.set('productId', filter.productId);
+    if (filter.search) params = params.set('search', filter.search);
+    if (filter.isActive !== undefined) params = params.set('isActive', String(filter.isActive));
+    if (filter.lowStockOnly !== undefined) params = params.set('lowStockOnly', String(filter.lowStockOnly));
+    if (filter.outOfStockOnly !== undefined) params = params.set('outOfStockOnly', String(filter.outOfStockOnly));
+    if (filter.pageNumber) params = params.set('pageNumber', String(filter.pageNumber));
+    if (filter.pageSize) params = params.set('pageSize', String(filter.pageSize));
+    return this.http.get<PagedResult<ProductVariant>>(`${this.apiBaseUrl}/variants`, { params });
+  }
+
+  getVariantById(variantId: string) {
+    return this.http.get<ProductVariant>(`${this.apiBaseUrl}/variants/${variantId}`);
+  }
+
+  setVariantStatus(variantId: string, isActive: boolean) {
+    return this.http.patch<ProductVariant>(`${this.apiBaseUrl}/variants/${variantId}/status`, { isActive });
+  }
+
+  deleteVariant(variantId: string) {
+    return this.http.delete<void>(`${this.apiBaseUrl}/variants/${variantId}`);
+  }
+
+  private buildProductFormData(
+    product: Partial<Product>,
+    image?: File,
+    removeImage: boolean = false,
+    variantImages?: Record<string, File>
+  ): FormData {
     const formData = new FormData();
+    const skipKeys = new Set([
+      'variants',
+      'variantAttributes',
+      'matchedVariant',
+      'matchedVariantId',
+      'variantCount',
+      'activeVariantCount',
+      'totalVariantStock',
+      'minVariantPrice',
+      'maxVariantPrice',
+      'id',
+    ]);
+
     Object.keys(product).forEach((key) => {
+      if (skipKeys.has(key)) return;
       const val = (product as any)[key];
       if (val !== null && val !== undefined) {
-        if (val === '' && (key === 'categoryId' || key === 'supplierId' || key === 'id')) {
+        if (val === '' && (key === 'categoryId' || key === 'supplierId' || key === 'bottleTypeId')) {
           return;
         }
-        formData.append(key, val.toString());
+        formData.append(key, typeof val === 'object' ? JSON.stringify(val) : val.toString());
       }
     });
-    formData.append('id', id);
+
     if (image) {
       formData.append('image', image);
     }
     if (removeImage) {
       formData.append('removeImage', 'true');
     }
-    return this.http.put<Product>(`${this.baseUrl}/${id}`, formData);
-  }
-
-  delete(id: string) {
-    return this.http.delete<void>(`${this.baseUrl}/${id}`);
+    if (variantImages) {
+      for (const [key, file] of Object.entries(variantImages)) {
+        formData.append('variantImageKeys', key);
+        formData.append('variantImages', file);
+      }
+    }
+    return formData;
   }
 }

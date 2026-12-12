@@ -20,7 +20,7 @@
   <form [formGroup]="form" (ngSubmit)="onSubmit()" class="dialog-form">
     <mat-form-field appearance="outline" class="full-width">
       <mat-label>{{ t('inventory.dialog.product') }}</mat-label>
-      <mat-select formControlName="productId">
+      <mat-select formControlName="productId" (selectionChange)="onProductSelected($event.value)">
         <div class="select-search-container">
           <div class="select-search-wrapper">
             <mat-icon class="select-search-icon">search</mat-icon>
@@ -44,6 +44,23 @@
         <mat-error>{{ t('inventory.dialog.selectProduct') }}</mat-error>
       }
     </mat-form-field>
+
+    @if (selectedProduct()?.hasVariants || variants().length > 0) {
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>{{ t('inventory.dialog.variant') }}</mat-label>
+        <mat-select formControlName="productVariantId" required>
+          @for (variant of variants(); track variant.id) {
+            <mat-option [value]="variant.id">
+              {{ variant.name }} ({{ variant.sku }}) — {{ variant.stockQuantity }} {{ t('inventory.dialog.onHand') }}
+              @if (!variant.isActive) { [Inactive] }
+            </mat-option>
+          }
+        </mat-select>
+        @if (form.get('productVariantId')?.hasError('required')) {
+          <mat-error>{{ t('inventory.dialog.selectVariant') }}</mat-error>
+        }
+      </mat-form-field>
+    }
 
     <mat-form-field appearance="outline" class="full-width">
       <mat-label>{{ t('inventory.dialog.qtyChange') }}</mat-label>

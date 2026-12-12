@@ -14,7 +14,7 @@ import { SupplierService } from '../../../services/supplier';
 import { ProductService } from '../../../services/product';
 import { PurchaseService } from '../../../services/purchase';
 import { Supplier } from '../../../models/supplier.model';
-import { Product } from '../../../models/products.model';
+import { Product, ProductVariant } from '../../../models/products.model';
 import { CreatePurchaseDto, Purchase } from '../../../models/purchase.model';
 import { PurchaseStore } from '../../../store/purchase.store';
 
@@ -107,7 +107,74 @@ export class PurchaseFormComponent implements OnInit {
     return this.products().find((p) => p.id === productId);
   }
 
+  lineHasVariants(index: number): boolean {
+    const product = this.findProduct(this.items.at(index).get('productId')?.value);
+    return !!product?.hasVariants || (product?.variants?.length ?? 0) > 0;
+  }
+
+  availableVariantsForLine(index: number): ProductVariant[] {
+    const line = this.items.at(index);
+    const productId = line.get('productId')?.value as string | undefined;
+    const currentVariantId = line.get('productVariantId')?.value as string | undefined;
+    const product = this.findProduct(productId);
+    if (!product?.variants) return [];
+
+    const takenVariantIds = new Set(
+      this.items.controls
+        .map((c, i) => (i === index ? '' : (c.get('productVariantId')?.value as string)))
+        .filter(Boolean)
+    );
+
+    return product.variants.filter(
+      (v) => v.isActive && (v.id === currentVariantId || !takenVariantIds.has(v.id))
+    );
+  }
+
+  onProductChange(index: number, productId: string): void {
+    const line = this.items.at(index);
+    const product = this.findProduct(productId);
+    const variantCtrl = line.get('productVariantId');
+    const unitCostCtrl = line.get('unitCost');
+
+    if (product?.hasVariants || (product?.variants?.length ?? 0) > 0) {
+      variantCtrl?.setValidators([Validators.required]);
+      variantCtrl?.setValue('');
+      variantCtrl?.updateValueAndValidity();
+      unitCostCtrl?.setValue(product?.cost ?? 0);
+
+      if (product && (!product.variants || product.variants.length === 0)) {
+        this.productApi.getProductVariants(productId).subscribe({
+          next: (variants) => {
+            this.products.update((list) =>
+              list.map((p) => (p.id === productId ? { ...p, variants } : p))
+            );
+          },
+        });
+      }
+    } else {
+      variantCtrl?.clearValidators();
+      variantCtrl?.setValue('');
+      variantCtrl?.updateValueAndValidity();
+      unitCostCtrl?.setValue(product?.cost ?? 0);
+    }
+  }
+
+  onVariantChange(index: number, variantId: string): void {
+    const line = this.items.at(index);
+    const productId = line.get('productId')?.value;
+    const product = this.findProduct(productId);
+    const variant = product?.variants?.find((v) => v.id === variantId);
+    if (variant) {
+      const defaultCost = variant.purchasePrice > 0 ? variant.purchasePrice : variant.cost;
+      line.get('unitCost')?.setValue(defaultCost);
+    }
+  }
+
   lineCost(index: number): number {
+    const raw = this.items.at(index).get('unitCost')?.value;
+    if (raw !== null && raw !== undefined && raw !== '') {
+      return Number(raw) || 0;
+    }
     const productId = this.items.at(index).get('productId')?.value;
     return Number(this.findProduct(productId)?.cost) || 0;
   }
@@ -129,10 +196,15 @@ export class PurchaseFormComponent implements OnInit {
     return !!control && control.invalid && (control.dirty || control.touched);
   }
 
-  selectedProductIds(exceptIndex: number): Set<string> {
+  selectedSimpleProductIds(exceptIndex: number): Set<string> {
     return new Set(
       this.items.controls
-        .map((c, i) => (i === exceptIndex ? '' : (c.get('productId')?.value as string)))
+        .map((c, i) => {
+          if (i === exceptIndex) return '';
+          const pid = c.get('productId')?.value as string;
+          const prod = this.findProduct(pid);
+          return prod && !prod.hasVariants ? pid : '';
+        })
         .filter(Boolean),
     );
   }
@@ -146,15 +218,19 @@ export class PurchaseFormComponent implements OnInit {
   }
 
   availableProducts(index: number): Product[] {
-    const taken = this.selectedProductIds(index);
+    const takenSimple = this.selectedSimpleProductIds(index);
     const currentId = this.items.at(index).get('productId')?.value;
     const term = this.productSearch().toLowerCase();
-    
+
     return this.products().filter((p) => {
-      const isAvailable = p.id === currentId || !taken.has(p.id);
+      const isAvailable = p.id === currentId || !takenSimple.has(p.id);
       if (!isAvailable) return false;
       if (!term) return true;
-      return p.name.toLowerCase().includes(term) || p.sku.toLowerCase().includes(term);
+      return (
+        p.name.toLowerCase().includes(term) ||
+        p.sku.toLowerCase().includes(term) ||
+        (p.variants || []).some((v) => v.name.toLowerCase().includes(term) || v.sku.toLowerCase().includes(term))
+      );
     });
   }
 
@@ -173,9 +249,11 @@ export class PurchaseFormComponent implements OnInit {
       supplierId: value.supplierId || null,
       purchaseDate: new Date(value.purchaseDate).toISOString(),
       notes: value.notes?.trim() || undefined,
-      items: value.items.map((line: { productId: string; quantity: number }) => ({
+      items: value.items.map((line: { productId: string; productVariantId?: string; quantity: number; unitCost?: number | null }) => ({
         productId: line.productId,
+        productVariantId: line.productVariantId ? line.productVariantId : null,
         quantity: Number(line.quantity),
+        unitCost: line.unitCost !== null && line.unitCost !== undefined ? Number(line.unitCost) : null,
       })),
     };
 
@@ -204,10 +282,18 @@ export class PurchaseFormComponent implements OnInit {
     });
   }
 
-  private createLine(productId = '', quantity: number | null = 1): FormGroup {
+  private createLine(
+    productId = '',
+    productVariantId = '',
+    quantity: number | null = 1,
+    unitCost: number | null = null,
+    requireVariant = false
+  ): FormGroup {
     return this.fb.group({
       productId: [productId, Validators.required],
+      productVariantId: [productVariantId, requireVariant ? [Validators.required] : []],
       quantity: [quantity, [Validators.required, Validators.min(1)]],
+      unitCost: [unitCost, [Validators.min(0)]],
     });
   }
 
@@ -220,7 +306,15 @@ export class PurchaseFormComponent implements OnInit {
     this.purchaseNumber.set(purchase.purchaseNumber);
     this.items.clear();
     (purchase.items || []).forEach((item) => {
-      this.items.push(this.createLine(item.productId, item.quantity));
+      this.items.push(
+        this.createLine(
+          item.productId,
+          item.productVariantId || '',
+          item.quantity,
+          item.unitCost,
+          !!item.productVariantId
+        )
+      );
     });
     if (this.items.length === 0) this.items.push(this.createLine());
 

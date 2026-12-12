@@ -124,7 +124,7 @@
 
       <mat-form-field appearance="outline">
         <mat-label>{{ t('inventory.product') }}</mat-label>
-        <mat-select [(ngModel)]="productId" (selectionChange)="applyFilters()">
+        <mat-select [(ngModel)]="productId" (selectionChange)="onProductFilterChange()">
           <div class="select-search-container">
             <div class="select-search-wrapper">
               <mat-icon class="select-search-icon">search</mat-icon>
@@ -145,6 +145,18 @@
           }
         </mat-select>
       </mat-form-field>
+
+      @if (selectedProductVariants().length > 0) {
+        <mat-form-field appearance="outline">
+          <mat-label>{{ t('inventory.variant') }}</mat-label>
+          <mat-select [(ngModel)]="productVariantId" (selectionChange)="applyFilters()">
+            <mat-option value="">{{ t('inventory.allVariants') }}</mat-option>
+            @for (variant of selectedProductVariants(); track variant.id) {
+              <mat-option [value]="variant.id">{{ variant.name }} ({{ variant.sku }})</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      }
 
       <mat-form-field appearance="outline">
         <mat-label>{{ t('inventory.type') }}</mat-label>
@@ -183,7 +195,12 @@
               </ng-container>
               <ng-container matColumnDef="productName">
                 <th mat-header-cell *matHeaderCellDef>{{ t('inventory.table.product') }}</th>
-                <td mat-cell *matCellDef="let row">{{ row.productName }}</td>
+                <td mat-cell *matCellDef="let row">
+                  <div>{{ row.productName }}</div>
+                  @if (row.variantName) {
+                    <div class="text-secondary" style="font-size: 12px;">{{ row.variantName }}</div>
+                  }
+                </td>
               </ng-container>
               <ng-container matColumnDef="sku">
                 <th mat-header-cell *matHeaderCellDef>{{ t('inventory.table.sku') }}</th>

@@ -25,4 +25,19 @@
     <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
   </table>
 </div>
+@if (topVariants().length > 0) {
+  <div style="margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border);">
+    <div style="font-size: 12px; font-weight: 700; color: var(--slate); margin-bottom: 6px; text-transform: uppercase;">
+      Top Selling Variants
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 6px;">
+      @for (v of topVariants(); track v.id) {
+        <div style="display: flex; justify-content: space-between; font-size: 12.5px; gap: 8px;">
+          <span style="font-weight: 600; color: var(--ink);">{{ v.name }}</span>
+          <span class="mono" style="color: var(--teal);">{{ v.quantity }} · {{ v.amount | currency: 'ETB' }}</span>
+        </div>
+      }
+    </div>
+  </div>
+}
 </ng-container>

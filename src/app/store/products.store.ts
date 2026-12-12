@@ -47,11 +47,24 @@ export const ProductStore = signalStore(
             const showCost = canViewProductCost(authStore.userRole());
             const round2 = (n: number) => Math.round(n * 100) / 100;
             return round2(
-                items.reduce(
-                    (sum, p) => sum + round2(((showCost ? p.cost : p.price) || 0) * (p.quantityInStock || 0)),
-                    0
-                )
+                items.reduce((sum, p) => {
+                    if (p.hasVariants && p.variants && p.variants.length > 0) {
+                        const varSum = p.variants.reduce(
+                            (vs, v) => vs + round2(((showCost ? v.cost : v.price) || 0) * (v.stockQuantity || 0)),
+                            0
+                        );
+                        return sum + varSum;
+                    }
+                    return sum + round2(((showCost ? p.cost : p.price) || 0) * (p.quantityInStock || 0));
+                }, 0)
             );
+        };
+
+        const extractErrorMessage = (err: any, fallback: string): string => {
+            if (typeof err?.error === 'string' && err.error.trim().length > 0) return err.error;
+            if (typeof err?.error?.detail === 'string' && err.error.detail.trim().length > 0) return err.error.detail;
+            if (typeof err?.error?.message === 'string' && err.error.message.trim().length > 0) return err.error.message;
+            return err?.message || fallback;
         };
 
         return {
@@ -120,18 +133,18 @@ export const ProductStore = signalStore(
             )
         ),
 
-        createProduct: rxMethod<{ payload: Partial<Product>; image?: File }>(
+        createProduct: rxMethod<{ payload: Partial<Product>; image?: File; variantImages?: Record<string, File> }>(
             pipe(
                 tap(() => patchState(store, { isLoading: true, error: null })),
-                exhaustMap(({ payload, image }) =>
-                    api.create(payload, image).pipe(
+                exhaustMap(({ payload, image, variantImages }) =>
+                    api.create(payload, image, variantImages).pipe(
                         tap((newProduct) => {
                             patchState(store, addEntity(newProduct), { isLoading: false });
                         }),
                         catchError((err) => {
                             patchState(store, {
                                 isLoading: false,
-                                error: err.message || 'Failed to create product',
+                                error: extractErrorMessage(err, 'Failed to create product'),
                             });
                             return EMPTY;
                         })
@@ -140,18 +153,18 @@ export const ProductStore = signalStore(
             )
         ),
 
-        updateProduct: rxMethod<{ id: string; payload: Partial<Product>; image?: File; removeImage?: boolean }>(
+        updateProduct: rxMethod<{ id: string; payload: Partial<Product>; image?: File; removeImage?: boolean; variantImages?: Record<string, File> }>(
             pipe(
                 tap(() => patchState(store, { isLoading: true, error: null })),
-                exhaustMap(({ id, payload, image, removeImage }) =>
-                    api.update(id, payload, image, removeImage).pipe(
+                exhaustMap(({ id, payload, image, removeImage, variantImages }) =>
+                    api.update(id, payload, image, removeImage, variantImages).pipe(
                         tap((updated) => {
                             patchState(store, updateEntity({ id, changes: updated }), { isLoading: false });
                         }),
                         catchError((err) => {
                             patchState(store, {
                                 isLoading: false,
-                                error: err.message || 'Failed to update product',
+                                error: extractErrorMessage(err, 'Failed to update product'),
                             });
                             return EMPTY;
                         })

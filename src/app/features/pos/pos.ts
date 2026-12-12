@@ -25,9 +25,10 @@ import { ProductService } from '../../services/product';
 import { CategoryService, Category } from '../../services/category';
 import { CustomerService, Customer } from '../../services/customer.service';
 import { SaleService } from '../../services/sale.service';
-import { Product } from '../../models/products.model';
+import { Product, ProductVariant } from '../../models/products.model';
 import { CreateSaleRequest, Sale } from '../../models/sale.model';
 import { BarcodeScannerDialog } from '../../shared/components/barcode-scanner-dialog/barcode-scanner-dialog';
+import { PosVariantSelectorDialogComponent } from './components/pos-variant-selector-dialog/pos-variant-selector-dialog';
 import { SaleDetailsDialogComponent } from '../../component/sale-details-dialog/sale-details-dialog';
 import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { ConfirmDialogService } from '../../ui/confirm-dialog/confirm-dialog.service';
@@ -50,6 +51,7 @@ export type PosCheckoutState =
 
 export interface CartItem {
   product: Product;
+  variant?: ProductVariant | null;
   quantity: number;
   discountAmount: number;
   isBottleExchange: boolean;
@@ -215,17 +217,17 @@ export class PosComponent implements OnInit, OnDestroy {
     this.cart().reduce((sum, item) => sum + item.quantity, 0)
   );
 
-  // Lets the product grid show "already in cart" quantity badges
+  // Lets the product grid show "already in cart" quantity badges (aggregated across variants)
   readonly cartQuantities = computed(() => {
     const map = new Map<string, number>();
     for (const item of this.cart()) {
-      map.set(item.product.id, item.quantity);
+      map.set(item.product.id, (map.get(item.product.id) || 0) + item.quantity);
     }
     return map;
   });
 
   readonly cartSubtotal = computed(() =>
-    this.cart().reduce((sum, item) => sum + item.product.price * item.quantity, 0)
+    this.cart().reduce((sum, item) => sum + this.getLineUnitPrice(item) * item.quantity, 0)
   );
 
   readonly totalBottleDeposit = computed(() =>
@@ -366,7 +368,19 @@ export class PosComponent implements OnInit, OnDestroy {
           );
           return;
         }
-        this.addToCart(product);
+        if (product.matchedVariant) {
+          if (!product.matchedVariant.isActive) {
+            this.snackBar.open(
+              `Variant "${product.matchedVariant.name}" is inactive and cannot be sold.`,
+              this.translocoService.translate('pos.close'),
+              { duration: 3000 }
+            );
+            return;
+          }
+          this.addVariantToCart(product, product.matchedVariant);
+        } else {
+          this.addToCart(product);
+        }
       },
       error: (err) => {
         if (err.status === 404) {
@@ -484,20 +498,99 @@ export class PosComponent implements OnInit, OnDestroy {
     }
   }
 
+  getLineUnitPrice(item: CartItem): number {
+    return item.variant ? item.variant.price : item.product.price;
+  }
+
+  getLineAvailableStock(item: CartItem): number {
+    return item.variant ? item.variant.stockQuantity : item.product.quantityInStock;
+  }
+
+  getCardPriceLabel(product: Product): string {
+    if (product.hasVariants && product.minVariantPrice != null && product.maxVariantPrice != null && product.minVariantPrice !== product.maxVariantPrice) {
+      return `${product.minVariantPrice.toFixed(2)} - ${product.maxVariantPrice.toFixed(2)}`;
+    }
+    const price = product.hasVariants && product.minVariantPrice != null ? product.minVariantPrice : product.price;
+    return (price ?? 0).toFixed(2);
+  }
+
   addToCart(product: Product): void {
+    if (product.hasVariants) {
+      this.openVariantSelector(product);
+      return;
+    }
+
     if (product.quantityInStock <= 0) {
       this.snackBar.open(`"${product.name}" is out of stock!`, 'Close', { duration: 2500 });
       return;
     }
 
+    this.addLineToCart(product, null);
+  }
+
+  private openVariantSelector(product: Product): void {
+    const loadAndOpen = (variants: ProductVariant[]) => {
+      if (!variants || variants.length === 0) {
+        this.snackBar.open(`"${product.name}" has no available variants.`, 'Close', { duration: 2500 });
+        return;
+      }
+
+      const byVariant: Record<string, number> = {};
+      for (const item of this.cart()) {
+        if (item.variant?.id) {
+          byVariant[item.variant.id] = (byVariant[item.variant.id] || 0) + item.quantity;
+        }
+      }
+
+      const ref = this.dialog.open(PosVariantSelectorDialogComponent, {
+        width: '520px',
+        maxWidth: '95vw',
+        data: { product, variants, cartQuantitiesByVariant: byVariant },
+      });
+
+      ref.afterClosed().subscribe((selected?: ProductVariant) => {
+        if (selected) {
+          this.addVariantToCart(product, selected);
+        }
+      });
+    };
+
+    if (product.variants && product.variants.length > 0) {
+      loadAndOpen(product.variants);
+    } else {
+      this.productService.getProductVariants(product.id).subscribe({
+        next: (variants) => loadAndOpen(variants),
+        error: () => this.snackBar.open('Failed to load variants.', 'Close', { duration: 2500 }),
+      });
+    }
+  }
+
+  addVariantToCart(product: Product, variant: ProductVariant): void {
+    if (!variant.isActive) {
+      this.snackBar.open(`"${product.name} - ${variant.name}" is inactive!`, 'Close', { duration: 2500 });
+      return;
+    }
+    if (variant.stockQuantity <= 0) {
+      this.snackBar.open(`"${product.name} - ${variant.name}" is out of stock!`, 'Close', { duration: 2500 });
+      return;
+    }
+    this.addLineToCart(product, variant);
+  }
+
+  private addLineToCart(product: Product, variant: ProductVariant | null): void {
     const currentCart = this.cart();
-    const existingIndex = currentCart.findIndex((i) => i.product.id === product.id);
+    const availableStock = variant ? variant.stockQuantity : product.quantityInStock;
+    const label = variant ? `${product.name} (${variant.name})` : product.name;
+
+    const existingIndex = currentCart.findIndex(
+      (i) => i.product.id === product.id && (i.variant?.id ?? null) === (variant?.id ?? null)
+    );
 
     if (existingIndex > -1) {
       const item = currentCart[existingIndex];
-      if (item.quantity + 1 > product.quantityInStock) {
+      if (item.quantity + 1 > availableStock) {
         this.snackBar.open(
-          `Cannot add more. Available stock for "${product.name}" is ${product.quantityInStock}.`,
+          `Cannot add more. Available stock for "${label}" is ${availableStock}.`,
           'Close',
           { duration: 2500 }
         );
@@ -507,7 +600,17 @@ export class PosComponent implements OnInit, OnDestroy {
       updatedCart[existingIndex] = { ...item, quantity: item.quantity + 1 };
       this.cart.set(updatedCart);
     } else {
-      this.cart.set([...currentCart, { product, quantity: 1, discountAmount: 0 , isBottleExchange: true, bottleDepositAmount: product.isReturnable ? (product.bottleDepositAmount || 0) : 0 }]);
+      this.cart.set([
+        ...currentCart,
+        {
+          product,
+          variant,
+          quantity: 1,
+          discountAmount: 0,
+          isBottleExchange: true,
+          bottleDepositAmount: product.isReturnable ? product.bottleDepositAmount || 0 : 0,
+        },
+      ]);
     }
     this.resetVerificationState();
   }
@@ -540,9 +643,10 @@ export class PosComponent implements OnInit, OnDestroy {
       return;
     }
 
-    if (newQty > item.product.quantityInStock) {
+    const availableStock = this.getLineAvailableStock(item);
+    if (newQty > availableStock) {
       this.snackBar.open(
-        `Quantity cannot exceed available stock (${item.product.quantityInStock}).`,
+        `Quantity cannot exceed available stock (${availableStock}).`,
         'Close',
         { duration: 2500 }
       );
@@ -650,8 +754,9 @@ export class PosComponent implements OnInit, OnDestroy {
       notes: this.saleNotes().trim() || undefined,
       items: this.cart().map((item) => ({
         productId: item.product.id,
+        productVariantId: item.variant?.id ?? null,
         quantity: item.quantity,
-        unitPrice: item.product.price,
+        unitPrice: this.getLineUnitPrice(item),
         discountAmount: item.discountAmount,
         isBottleExchange: item.isBottleExchange,
         bottleDepositAmount: item.bottleDepositAmount

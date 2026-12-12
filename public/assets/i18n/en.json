@@ -213,7 +213,12 @@
       "supplierAudit": "Supplier & audit",
       "supplier": "Supplier",
       "createdDate": "Created date",
-      "updatedDate": "Last updated date"
+      "updatedDate": "Last updated date",
+      "variantsSummary": "Variants",
+      "simpleProduct": "Simple product (no variants)",
+      "totalAggregatedStock": "Total aggregated stock",
+      "variantsList": "Product Variants",
+      "searchVariants": "Search variants"
     },
     "page": {
       "back": "Products",
@@ -222,7 +227,8 @@
       "delete": "Delete Product",
       "subtitle": "Complete catalog information for this item.",
       "loading": "Loading product..."
-    }
+    },
+    "variantsBadge": "variants"
   },
   "inventory": {
     "title": "Inventory Movements",
@@ -275,7 +281,9 @@
       "reasonError": "A reason is required.",
       "cancel": "Cancel",
       "saving": "Saving…",
-      "apply": "Apply adjustment"
+      "apply": "Apply adjustment",
+      "variant": "Product Variant",
+      "selectVariant": "Please select a variant"
     },
     "types": {
       "Purchase": "Purchase",
@@ -284,7 +292,9 @@
       "Return": "Return",
       "PurchaseReversal": "Purchase Reversal",
       "SaleReturn": "Sale Return"
-    }
+    },
+    "variant": "Variant",
+    "allVariants": "All variants"
   },
   "sales": {
     "sales": "Sales",
@@ -397,7 +407,10 @@
       "grandTotal": "Grand total:",
       "saving": "Saving…",
       "updateDraftBtn": "Update draft",
-      "saveDraftBtn": "Save draft"
+      "saveDraftBtn": "Save draft",
+      "variant": "Variant",
+      "selectVariant": "Select variant",
+      "variantReq": "Variant is required"
     },
     "details": {
       "title": "Purchase Order Details",
@@ -529,7 +542,8 @@
       "totalAmount": "Total Amount",
       "paymentMethod": "Payment Method",
       "status": "Status",
-      "noRecords": "No sales records found."
+      "noRecords": "No sales records found.",
+      "topSellingVariants": "Top Selling Variants"
     },
     "purchasesReport": {
       "totalPurchaseAmount": "Total Purchase Amount",
@@ -593,7 +607,8 @@
       "purchasedQty": "Purchased Qty",
       "currentStock": "Current Stock",
       "grossProfit": "Gross Profit",
-      "noRecords": "No product performance records found."
+      "noRecords": "No product performance records found.",
+      "topSellingVariants": "Top Selling Variants"
     },
     "customerReport": {
       "intelligence": "Customer Purchasing Intelligence",
@@ -879,7 +894,27 @@
     "loadingSup": "Loading suppliers...",
     "selectSupplier": "Select a supplier",
     "egSize": "e.g. Size",
-    "egMedium": "e.g. Medium"
+    "egMedium": "e.g. Medium",
+    "totalVariantStock": "Total variant stock",
+    "openingStock": "Opening stock",
+    "variantStockAutoHint": "Calculated automatically as the sum of all variant stock quantities.",
+    "reorderLevel": "Reorder level",
+    "maxStockLevel": "Maximum stock level",
+    "enableVariants": "Enable product variants",
+    "enableVariantsSub": "Offer sizes, colors, storage, or custom options",
+    "variantAttributes": "Variant Attributes",
+    "variantAttributesHint": "Define attributes (e.g., Size, Color) and values, then generate combinations.",
+    "addAttribute": "Add attribute",
+    "quickAttributes": "Quick attributes",
+    "attributeName": "Attribute name",
+    "attributeValues": "Attribute values",
+    "generateCombinations": "Generate combinations",
+    "autoGenerateSkus": "Auto-generate SKUs",
+    "applyBasePricing": "Apply base pricing to all",
+    "variantsCount": "variant combinations",
+    "filterVariants": "Filter variants",
+    "uploadVariantImage": "Upload variant image",
+    "noVariantsGenerated": "Add attributes and values above, then click \"Generate combinations\" to create variants."
   },
   "categories": {
     "title": "Category Management",

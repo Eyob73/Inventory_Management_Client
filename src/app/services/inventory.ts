@@ -22,6 +22,7 @@ export class InventoryApiService {
       .set('pageSize', String(filter.pageSize ?? 20));
 
     if (filter.productId) params = params.set('productId', filter.productId);
+    if (filter.productVariantId) params = params.set('productVariantId', filter.productVariantId);
     if (filter.type) params = params.set('type', filter.type);
     if (filter.dateRange) params = params.set('dateRange', filter.dateRange);
     if (filter.startDate) params = params.set('startDate', filter.startDate);

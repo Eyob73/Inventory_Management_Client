@@ -81,7 +81,7 @@
         <div class="line-list">
           @for (line of items.controls; let i = $index; track line) {
             <div class="line-card" [formGroupName]="i">
-              <div class="line-card__fields">
+              <div class="line-card__fields" [class.line-card__fields--with-variant]="lineHasVariants(i)">
                 <mat-form-field appearance="outline" class="form-field-full line-field--product" subscriptSizing="dynamic">
                   <mat-label>{{ t('purchases.form.product') }}</mat-label>
                   <mat-select
@@ -89,6 +89,7 @@
                     formControlName="productId"
                     [placeholder]="t('purchases.form.selectProduct')"
                     (openedChange)="onDropdownOpen($event)"
+                    (selectionChange)="onProductChange(i, $event.value)"
                     required
                   >
                     <div class="select-search-container">
@@ -109,6 +110,7 @@
                     @for (product of availableProducts(i); track product.id) {
                       <mat-option [value]="product.id">
                         {{ product.name }} ({{ product.sku }})
+                        @if (product.hasVariants) { — {{ product.variantCount ?? product.variants?.length ?? 0 }} variants }
                       </mat-option>
                     }
                   </mat-select>
@@ -116,6 +118,28 @@
                     <mat-error>{{ t('purchases.form.productReq') }}</mat-error>
                   }
                 </mat-form-field>
+
+                @if (lineHasVariants(i)) {
+                  <mat-form-field appearance="outline" class="form-field-full line-field--variant" subscriptSizing="dynamic">
+                    <mat-label>{{ t('purchases.form.variant') }}</mat-label>
+                    <mat-select
+                      [id]="'variant-' + i"
+                      formControlName="productVariantId"
+                      [placeholder]="t('purchases.form.selectVariant')"
+                      (selectionChange)="onVariantChange(i, $event.value)"
+                      required
+                    >
+                      @for (v of availableVariantsForLine(i); track v.id) {
+                        <mat-option [value]="v.id">
+                          {{ v.name }} ({{ v.sku }}) — {{ v.stockQuantity }} on hand
+                        </mat-option>
+                      }
+                    </mat-select>
+                    @if (isLineInvalid(i, 'productVariantId')) {
+                      <mat-error>{{ t('purchases.form.variantReq') }}</mat-error>
+                    }
+                  </mat-form-field>
+                }
 
                 <mat-form-field appearance="outline" class="form-field-full line-field--qty" subscriptSizing="dynamic">
                   <mat-label>{{ t('purchases.form.qty') }}</mat-label>
@@ -137,7 +161,7 @@
                 <mat-form-field appearance="outline" class="form-field-full line-field--cost" subscriptSizing="dynamic">
                   <mat-label>{{ t('purchases.form.unitCost') }}</mat-label>
                   <span matTextPrefix class="input-currency-prefix">ETB&nbsp;</span>
-                  <input matInput type="text" [value]="lineCost(i) | number: '1.2-2'" readonly />
+                  <input matInput type="number" min="0" step="0.01" formControlName="unitCost" />
                 </mat-form-field>
 
                 <mat-form-field appearance="outline" class="form-field-full line-field--total" subscriptSizing="dynamic">

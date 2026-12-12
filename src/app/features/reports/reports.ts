@@ -194,6 +194,18 @@ export class Reports implements OnInit {
     return [];
   });
 
+  topVariantsBarData = computed<BarDataItem[]>(() => {
+    const d = this.dashboardData();
+    if (d?.topVariants?.length) {
+      return d.topVariants.map((item) => ({ name: item.name, value: item.quantity }));
+    }
+    const s = this.salesData();
+    if (s?.topSellingVariants?.length) {
+      return s.topSellingVariants.map((item) => ({ name: item.name, value: item.quantity }));
+    }
+    return [];
+  });
+
   ngOnInit(): void {
     this.initPresetDates('this_month');
     this.loadDropdownOptions();

@@ -22,8 +22,14 @@
   } @else if (error()) {
   <div class="pdp-state pdp-state--error">{{ error() }}</div>
   } @else if (product()) {
-  <app-product-details [product]="product()!" [categoryName]="categoryName()" [supplierName]="supplierName()"
-    [showCost]="showCost()" />
+  <app-product-details
+    [product]="product()!"
+    [categoryName]="categoryName()"
+    [supplierName]="supplierName()"
+    [showCost]="showCost()"
+    [canEdit]="canEdit()"
+    (toggleVariantStatus)="onToggleVariantStatus($event)"
+    (deleteVariant)="onDeleteVariant($event)" />
   }
 </ng-container>
 </div>
