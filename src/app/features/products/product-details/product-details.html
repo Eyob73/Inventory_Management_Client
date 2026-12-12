@@ -160,7 +160,13 @@
       </div>
 
       @if (filteredVariants().length === 0) {
-        <div class="pd-variants-empty">No variants match the current filter.</div>
+        <div class="pd-variants-empty">
+          @if (variantsList().length === 0) {
+            No active variants remaining for this product. Edit the product to add new variants or disable variants.
+          } @else {
+            No variants match the current filter.
+          }
+        </div>
       } @else {
         <div class="pd-variants-table-wrap">
           <table class="pd-variants-table">
@@ -225,6 +231,9 @@
                     <span class="status-badge" [ngClass]="v.isActive ? 'status--in' : 'status--out'">
                       {{ v.isActive ? 'Active' : 'Inactive' }}
                     </span>
+                    @if (v.hasTransactionHistory) {
+                      <div class="pv-sub" matTooltip="Has historical transactions; removing archives safely">History linked</div>
+                    }
                   </td>
                   @if (canEdit()) {
                     <td>
@@ -233,8 +242,7 @@
                           {{ v.isActive ? 'Deactivate' : 'Activate' }}
                         </button>
                         <button mat-icon-button type="button" color="warn"
-                          [disabled]="v.hasTransactionHistory"
-                          [matTooltip]="v.hasTransactionHistory ? 'Has transaction history; deactivate instead' : 'Delete variant'"
+                          [matTooltip]="v.hasTransactionHistory ? 'Remove variant (archives safely & preserves history)' : 'Delete variant permanently'"
                           (click)="deleteVariant.emit(v)">
                           <mat-icon>delete_outline</mat-icon>
                         </button>
