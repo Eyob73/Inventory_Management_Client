@@ -594,6 +594,17 @@
                 [formatAsCurrency]="false"
               ></app-report-bar-chart>
             </div>
+            @if (topVariantsBarData().length > 0) {
+              <div class="widget-card">
+                <h3 class="widget-title">{{ t('reports.salesReport.topSellingVariants') }}</h3>
+                <app-report-bar-chart
+                  [data]="topVariantsBarData()"
+                  [horizontal]="true"
+                  [barColor]="'var(--moss, #2f855a)'"
+                  [formatAsCurrency]="false"
+                ></app-report-bar-chart>
+              </div>
+            }
           </div>
         </div>
       }
@@ -783,9 +794,14 @@
                   </tr>
                 </thead>
                 <tbody>
-                  @for (row of inventoryData()!.table.items; track row.productId) {
+                  @for (row of inventoryData()!.table.items; track (row.productVariantId || row.productId)) {
                     <tr>
-                      <td class="font-bold">{{ row.product }}</td>
+                      <td class="font-bold">
+                        {{ row.product }}
+                        @if (row.isVariant) {
+                          <span class="status-badge status--draft" style="margin-left: 6px; font-size: 11px;">Variant</span>
+                        }
+                      </td>
                       <td class="font-mono text-secondary">{{ row.sku }}</td>
                       <td>{{ row.category }}</td>
                       <td class="text-center font-bold" [class.danger-text]="row.currentStock === 0">{{ row.currentStock }}</td>
@@ -882,9 +898,14 @@
                   </tr>
                 </thead>
                 <tbody>
-                  @for (row of lowStockData()!.table.items; track row.productId) {
+                  @for (row of lowStockData()!.table.items; track (row.productVariantId || row.productId)) {
                     <tr>
-                      <td class="font-bold">{{ row.product }}</td>
+                      <td class="font-bold">
+                        {{ row.product }}
+                        @if (row.isVariant) {
+                          <span class="status-badge status--draft" style="margin-left: 6px; font-size: 11px;">Variant</span>
+                        }
+                      </td>
                       <td class="font-mono text-secondary">{{ row.sku }}</td>
                       <td>{{ row.category }}</td>
                       <td class="text-center font-bold" [class.danger-text]="row.currentStock === 0">{{ row.currentStock }}</td>
@@ -939,7 +960,7 @@
                   </tr>
                 </thead>
                 <tbody>
-                  @for (row of productPerfData()!.table.items; track row.productId) {
+                  @for (row of productPerfData()!.table.items; track (row.productVariantId || row.productId)) {
                     <tr>
                       <td class="font-bold">{{ row.productName }}</td>
                       <td class="font-mono text-secondary">{{ row.sku }}</td>
@@ -961,6 +982,44 @@
               </table>
             </div>
           </div>
+
+          @if ((productPerfData()!.topSellingVariants?.length ?? 0) > 0) {
+            <div class="table-card" style="margin-top: 1.25rem;">
+              <div class="table-header-title">
+                <h3>{{ t('reports.productPerfReport.topSellingVariants') }}</h3>
+              </div>
+              <div class="table-wrapper">
+                <table class="app-table">
+                  <thead>
+                    <tr>
+                      <th>{{ t('reports.productPerfReport.productName') }}</th>
+                      <th>{{ t('reports.productPerfReport.sku') }}</th>
+                      <th>{{ t('reports.productPerfReport.category') }}</th>
+                      <th class="text-center">{{ t('reports.productPerfReport.unitsSold') }}</th>
+                      <th class="text-right">{{ t('reports.productPerfReport.revenue') }}</th>
+                      <th class="text-center">{{ t('reports.productPerfReport.currentStock') }}</th>
+                      <th class="text-right">{{ t('reports.productPerfReport.grossProfit') }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (vrow of productPerfData()!.topSellingVariants!; track (vrow.productVariantId || vrow.sku)) {
+                      <tr>
+                        <td class="font-bold">{{ vrow.productName }}</td>
+                        <td class="font-mono text-secondary">{{ vrow.sku }}</td>
+                        <td>{{ vrow.category }}</td>
+                        <td class="text-center font-bold">{{ vrow.unitsSold | number }}</td>
+                        <td class="text-right font-bold amount-cell">{{ vrow.salesRevenue | number: '1.2-2' }} ETB</td>
+                        <td class="text-center">{{ vrow.currentStock | number }}</td>
+                        <td class="text-right font-bold" [class.positive-text]="vrow.profit > 0" [class.negative-text]="vrow.profit < 0">
+                          {{ vrow.profit | number: '1.2-2' }} ETB
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          }
         </div>
       }
 

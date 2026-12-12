@@ -228,12 +228,24 @@
     gap: 14px;
     align-items: flex-start;
 
-    @media (max-width: 900px) {
+    &--with-variant {
+      grid-template-columns: minmax(180px, 1.7fr) minmax(180px, 1.7fr) minmax(90px, 0.8fr) minmax(120px, 1fr) minmax(130px, 1.1fr);
+    }
+
+    @media (max-width: 1024px) {
       grid-template-columns: 1fr 1fr;
+
+      &--with-variant {
+        grid-template-columns: 1fr 1fr;
+      }
     }
 
     @media (max-width: 600px) {
       grid-template-columns: 1fr;
+
+      &--with-variant {
+        grid-template-columns: 1fr;
+      }
     }
   }
 

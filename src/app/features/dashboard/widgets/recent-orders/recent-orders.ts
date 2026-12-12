@@ -22,5 +22,10 @@ export class RecentOrders {
     return data ? data.topProducts : [];
   });
 
+  readonly topVariants = computed(() => {
+    const data = this.store.data();
+    return data?.topVariants ?? [];
+  });
+
   displayedColumns = ['name', 'quantity', 'amount'];
 }

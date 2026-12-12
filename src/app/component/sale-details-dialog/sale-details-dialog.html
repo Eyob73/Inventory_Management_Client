@@ -62,6 +62,9 @@
                  (click)="viewProduct(item.productId)"
                  [title]="item.productId ? 'View product details' : ''">
               {{ item.productName }}
+              @if (item.variantName) {
+                <span style="display: block; font-size: 11.5px; color: var(--slate); font-weight: 500;">{{ item.variantName }}</span>
+              }
             </div>
           </td>
           <td><code class="sku-code">{{ item.sku }}</code></td>

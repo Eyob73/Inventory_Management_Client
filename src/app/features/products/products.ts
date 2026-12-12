@@ -82,9 +82,9 @@ export class Products implements OnInit {
   cardFields = computed<DataViewCardField[]>(() => {
     const fields: DataViewCardField[] = [
       { key: 'imageUrl', type: 'image', imageFallbackIcon: 'inventory_2', valueFn: (p) => p.imageUrl ? (p.imageUrl.startsWith('http') ? p.imageUrl : this.baseUrl + p.imageUrl) : null },
-      { key: 'name', type: 'text' },
+      { key: 'name', type: 'text', valueFn: (p: Product) => (p.hasVariants && (p.variantCount ?? 0) > 0) ? `${p.name} (${p.variantCount} variants)` : p.name },
       { key: 'sku', label: 'SKU', type: 'code' },
-      { key: 'price', label: 'Price', type: 'currency' }
+      { key: 'price', label: 'Price', type: 'text', valueFn: (p: Product) => this.formatPriceDisplay(p) }
     ];
     if (!this.isSales()) {
       fields.push({ key: 'cost', label: 'Cost', type: 'currency' });
@@ -226,6 +226,14 @@ export class Products implements OnInit {
 
   getStockStatus(stock: number): { label: string; class: string } {
     return getStockStatus(stock);
+  }
+
+  formatPriceDisplay(p: Product): string {
+    if (p.hasVariants && p.minVariantPrice != null && p.maxVariantPrice != null && p.minVariantPrice !== p.maxVariantPrice) {
+      return `${p.minVariantPrice.toFixed(2)} – ${p.maxVariantPrice.toFixed(2)} ETB`;
+    }
+    const val = p.hasVariants && p.minVariantPrice != null ? p.minVariantPrice : p.price;
+    return `${(val ?? 0).toFixed(2)} ETB`;
   }
 }
 

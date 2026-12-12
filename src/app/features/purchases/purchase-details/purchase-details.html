@@ -95,7 +95,12 @@
           <table mat-table [dataSource]="po.items" class="app-table sales-table">
             <ng-container matColumnDef="productName">
               <th mat-header-cell *matHeaderCellDef>{{ t('purchases.details.colProduct') }}</th>
-              <td mat-cell *matCellDef="let row">{{ row.productName }}</td>
+              <td mat-cell *matCellDef="let row">
+                <div>{{ row.productName }}</div>
+                @if (row.variantName) {
+                  <div class="text-secondary" style="font-size: 12px;">{{ row.variantName }}</div>
+                }
+              </td>
             </ng-container>
             <ng-container matColumnDef="sku">
               <th mat-header-cell *matHeaderCellDef>{{ t('purchases.details.colSku') }}</th>

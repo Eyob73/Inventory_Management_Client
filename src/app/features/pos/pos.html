@@ -119,7 +119,12 @@
             <!-- Product Info -->
             <div class="card-info">
               <h3 class="card-name">{{ product.name }}</h3>
-              <p class="card-sku" *ngIf="product.sku || product.barcode">{{ product.sku || product.barcode }}</p>
+              <p class="card-sku" *ngIf="product.sku || product.barcode">
+                {{ product.sku || product.barcode }}
+                <span *ngIf="product.hasVariants && (product.variantCount ?? 0) > 0" style="color: var(--teal); font-weight: 600;">
+                  · {{ product.variantCount }} {{ t('products.variantsBadge') }}
+                </span>
+              </p>
             </div>
 
             <!-- Subtle Dashed Divider Line -->
@@ -128,7 +133,7 @@
             <!-- Card Footer: Price & Add Action -->
             <div class="card-footer">
               <div class="card-price-group">
-                <span class="card-price-amount">{{ product.price | number:'1.2-2' }}</span>
+                <span class="card-price-amount">{{ getCardPriceLabel(product) }}</span>
                 <span class="card-price-currency">ETB</span>
               </div>
               <button type="button" class="card-add-btn"
@@ -285,7 +290,10 @@
           [class.has-bottle]="item.product.isReturnable">
           <div class="line-info">
             <span class="line-name">{{ item.product.name }}</span>
-            <span class="line-price">{{ item.product.price | number:'1.2-2' }} ETB {{ t('pos.ea') }}</span>
+            <span class="line-variant" *ngIf="item.variant" style="font-size: 11.5px; color: var(--teal); font-weight: 600;">
+              {{ item.variant.name }} · {{ item.variant.sku }}
+            </span>
+            <span class="line-price">{{ getLineUnitPrice(item) | number:'1.2-2' }} ETB {{ t('pos.ea') }}</span>
           </div>
 
           <div *ngIf="isBottleManagementEnabled() && item.product.isReturnable" class="bottle-option-box">
@@ -322,7 +330,7 @@
               </button>
             </div>
             <span class="line-total">
-              {{ (item.product.price * item.quantity + (isBottleManagementEnabled() && !item.isBottleExchange ?
+              {{ (getLineUnitPrice(item) * item.quantity + (isBottleManagementEnabled() && !item.isBottleExchange ?
               (item.bottleDepositAmount * item.quantity) : 0)) | number:'1.2-2' }} ETB
             </span>
             <button class="line-remove" (click)="removeItem(i)" [matTooltip]="t('pos.remove')">

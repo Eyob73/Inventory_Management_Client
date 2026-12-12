@@ -54,7 +54,12 @@
         <dl class="pd-dl">
           <div class="pd-dl__row">
             <dt>{{ t('products.details.price') }}</dt>
-            <dd class="pd-dl__strong">{{ product().price != null ? (product().price | number:'1.2-2') + ' ETB' : '—' }}
+            <dd class="pd-dl__strong">
+              @if (product().hasVariants && product().minVariantPrice != null && product().maxVariantPrice != null && product().minVariantPrice !== product().maxVariantPrice) {
+                {{ product().minVariantPrice | number:'1.2-2' }} – {{ product().maxVariantPrice | number:'1.2-2' }} ETB
+              } @else {
+                {{ product().price != null ? (product().price | number:'1.2-2') + ' ETB' : '—' }}
+              }
             </dd>
           </div>
           @if (showCost()) {
@@ -63,6 +68,17 @@
             <dd>{{ product().cost != null ? (product().cost | number:'1.2-2') + ' ETB' : '—' }}</dd>
           </div>
           }
+          <div class="pd-dl__row">
+            <dt>{{ t('products.details.variantsSummary') }}</dt>
+            <dd>
+              @if (product().hasVariants) {
+                {{ product().variantCount ?? variantsList().length }} {{ t('products.variantsBadge') }}
+                ({{ product().activeVariantCount ?? 0 }} active)
+              } @else {
+                {{ t('products.details.simpleProduct') }}
+              }
+            </dd>
+          </div>
         </dl>
       </section>
 
@@ -70,8 +86,8 @@
         <h3 class="pd-card__title">{{ t('products.details.inventory') }}</h3>
         <dl class="pd-dl">
           <div class="pd-dl__row">
-            <dt>{{ t('products.details.currentStock') }}</dt>
-            <dd>{{ product().quantityInStock ?? 0 }}</dd>
+            <dt>{{ product().hasVariants ? t('products.details.totalAggregatedStock') : t('products.details.currentStock') }}</dt>
+            <dd class="pd-dl__strong">{{ product().quantityInStock ?? 0 }}</dd>
           </div>
           <div class="pd-dl__row">
             <dt>{{ t('products.details.minStock') }}</dt>
@@ -106,5 +122,132 @@
         </dl>
       </section>
     </div>
+
+    @if (product().hasVariants || variantsList().length > 0) {
+    <section class="pd-card pd-variants-section">
+      <div class="pd-variants-header">
+        <div>
+          <h3 class="pd-card__title">{{ t('products.details.variantsList') }} ({{ filteredVariants().length }} / {{ variantsList().length }})</h3>
+          @if ((product().variantAttributes?.length ?? 0) > 0) {
+            <div class="pd-attr-groups">
+              @for (group of product().variantAttributes!; track group.attributeId) {
+                <span class="pd-attr-group-badge">
+                  <strong>{{ group.attributeName }}:</strong>
+                  @for (opt of group.values; track opt.valueId; let last = $last) {
+                    {{ opt.value }}@if (!last) {, }
+                  }
+                </span>
+              }
+            </div>
+          }
+        </div>
+        <div class="pd-variants-controls">
+          <mat-form-field appearance="outline" class="pd-variant-search" subscriptSizing="dynamic">
+            <mat-label>{{ t('products.details.searchVariants') }}</mat-label>
+            <input matInput [ngModel]="variantSearch()" (ngModelChange)="variantSearch.set($event)" placeholder="SKU, barcode, attribute...">
+            <mat-icon matSuffix>search</mat-icon>
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="pd-variant-filter" subscriptSizing="dynamic">
+            <mat-label>Status</mat-label>
+            <mat-select [ngModel]="variantStatusFilter()" (ngModelChange)="variantStatusFilter.set($event)">
+              <mat-option value="all">All Variants</mat-option>
+              <mat-option value="active">Active Only</mat-option>
+              <mat-option value="inactive">Inactive / Discontinued</mat-option>
+              <mat-option value="low">Low / Out of Stock</mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+      </div>
+
+      @if (filteredVariants().length === 0) {
+        <div class="pd-variants-empty">No variants match the current filter.</div>
+      } @else {
+        <div class="pd-variants-table-wrap">
+          <table class="pd-variants-table">
+            <thead>
+              <tr>
+                <th>Variant</th>
+                <th>SKU / Barcode</th>
+                <th>Selling Price</th>
+                @if (showCost()) {
+                  <th>Cost / Purchase</th>
+                }
+                <th>Stock / Thresholds</th>
+                <th>Status</th>
+                @if (canEdit()) {
+                  <th>Actions</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (v of filteredVariants(); track v.id) {
+                <tr [class.is-inactive]="!v.isActive">
+                  <td>
+                    <div class="pv-cell-name">
+                      @if (resolveVariantImage(v.imageUrl)) {
+                        <img [src]="resolveVariantImage(v.imageUrl)!" [alt]="v.name" class="pv-thumb" />
+                      }
+                      <div>
+                        <div class="pv-name">{{ v.name }}</div>
+                        <div class="pv-attrs">
+                          @for (a of v.attributes; track a.valueId) {
+                            <span class="pv-attr-chip">{{ a.attributeName }}: {{ a.value }}</span>
+                          }
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <div><code class="sku-tag">{{ v.sku }}</code></div>
+                    @if (v.barcode) {
+                      <div class="pv-sub"><code class="sku-tag">{{ v.barcode }}</code></div>
+                    }
+                  </td>
+                  <td class="pd-dl__strong">{{ v.price | number:'1.2-2' }} ETB</td>
+                  @if (showCost()) {
+                    <td>
+                      <div>{{ v.cost | number:'1.2-2' }} ETB</div>
+                      @if (v.purchasePrice !== v.cost) {
+                        <div class="pv-sub">Purchase: {{ v.purchasePrice | number:'1.2-2' }}</div>
+                      }
+                    </td>
+                  }
+                  <td>
+                    <span class="status-badge" [ngClass]="getVariantStockStatus(v).class">
+                      {{ v.stockQuantity }}
+                    </span>
+                    <div class="pv-sub">
+                      Min: {{ v.minimumStockLevel }} · Reorder: {{ v.reorderLevel }}
+                      @if (v.maximumStockLevel != null) { · Max: {{ v.maximumStockLevel }} }
+                    </div>
+                  </td>
+                  <td>
+                    <span class="status-badge" [ngClass]="v.isActive ? 'status--in' : 'status--out'">
+                      {{ v.isActive ? 'Active' : 'Inactive' }}
+                    </span>
+                  </td>
+                  @if (canEdit()) {
+                    <td>
+                      <div class="pv-actions">
+                        <button mat-stroked-button type="button" (click)="toggleVariantStatus.emit(v)">
+                          {{ v.isActive ? 'Deactivate' : 'Activate' }}
+                        </button>
+                        <button mat-icon-button type="button" color="warn"
+                          [disabled]="v.hasTransactionHistory"
+                          [matTooltip]="v.hasTransactionHistory ? 'Has transaction history; deactivate instead' : 'Delete variant'"
+                          (click)="deleteVariant.emit(v)">
+                          <mat-icon>delete_outline</mat-icon>
+                        </button>
+                      </div>
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+    }
   </ng-container>
 </div>

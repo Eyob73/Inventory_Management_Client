@@ -58,8 +58,10 @@ export class Inventory implements OnInit {
   productSearch = signal('');
   filteredProducts = computed(() => {
     const term = this.productSearch().toLowerCase();
-    return this.products().filter(p => 
-      p.name.toLowerCase().includes(term) || p.sku.toLowerCase().includes(term)
+    return this.products().filter(p =>
+      p.name.toLowerCase().includes(term)
+      || p.sku.toLowerCase().includes(term)
+      || (p.variants || []).some(v => v.name.toLowerCase().includes(term) || v.sku.toLowerCase().includes(term))
     );
   });
 
@@ -68,6 +70,12 @@ export class Inventory implements OnInit {
   search = '';
   type = '';
   productId = '';
+  productVariantId = '';
+  selectedProductVariants = computed(() => {
+    if (!this.productId) return [];
+    const prod = this.products().find(p => p.id === this.productId);
+    return prod?.variants ?? [];
+  });
   selectedDateRange = signal<string>('');
   startDate = signal<string>('');
   endDate = signal<string>('');
@@ -79,7 +87,7 @@ export class Inventory implements OnInit {
   displayedColumns = ['createdAt', 'productName', 'sku', 'type', 'quantity', 'previousQuantity', 'newQuantity', 'notes'];
   
   cardFields = computed<DataViewCardField[]>(() => [
-    { key: 'productName', type: 'text' },
+    { key: 'productName', type: 'text', valueFn: (t) => t.variantName ? `${t.productName} (${t.variantName})` : t.productName },
     { key: 'sku', label: 'SKU', type: 'code' },
     { key: 'type', label: 'Type', type: 'badge', badgeClassFn: (t) => this.typeClass(t.type), valueFn: (t) => t.type },
     { key: 'quantity', label: 'Quantity', type: 'text', valueFn: (t) => t.quantity > 0 ? `+${t.quantity}` : String(t.quantity) },
@@ -116,6 +124,7 @@ export class Inventory implements OnInit {
         searchTerm: this.search || undefined,
         type: this.type || undefined,
         productId: this.productId || undefined,
+        productVariantId: this.productVariantId || undefined,
         dateRange: this.selectedDateRange() || undefined,
         startDate: this.startDate() || undefined,
         endDate: this.endDate() || undefined,
@@ -250,9 +259,15 @@ export class Inventory implements OnInit {
     this.applyFilters();
   }
 
+  onProductFilterChange(): void {
+    this.productVariantId = '';
+    this.applyFilters();
+  }
+
   resetFilters(): void {
     this.search = '';
     this.productId = '';
+    this.productVariantId = '';
     this.type = '';
     this.selectedDateRange.set('');
     this.startDate.set('');
