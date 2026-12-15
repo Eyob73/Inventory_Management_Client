@@ -105,7 +105,7 @@ export class AddProducts implements OnInit {
   readonly productId = signal<string | null>(null);
   private wasSubmitting = false;
 
-  readonly attributePresets = ['Size', 'Color', 'RAM', 'Storage', 'Volume', 'Material'];
+  readonly attributePresets = ['Size', 'Color', 'Volume', 'Material'];
   readonly tenantAttributes = signal<VariantAttribute[]>([]);
   readonly attributeRows = signal<AttributeBuilderRow[]>([]);
   readonly variantRows = signal<VariantEditorRow[]>([]);

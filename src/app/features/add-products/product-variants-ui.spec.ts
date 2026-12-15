@@ -298,6 +298,19 @@ describe('Product Variants Angular Integration', () => {
       expect(parsed.length).toBe(2);
       expect(parsed.map((v: any) => v.name)).toEqual(['300ml', '1L']);
     });
+
+    it('renders quick attribute buttons without RAM or Storage', () => {
+      component.productForm.patchValue({ hasVariants: true });
+      component.onHasVariantsToggle(true);
+      fixture.detectChanges();
+
+      const chips = Array.from<HTMLButtonElement>(
+        fixture.nativeElement.querySelectorAll('.attribute-presets .preset-chip')
+      ).map((btn) => btn.textContent?.trim());
+
+      expect(chips).toEqual(['+ Size', '+ Color', '+ Volume', '+ Material']);
+      expect(chips.some((c) => /RAM|Storage/i.test(c ?? ''))).toBe(false);
+    });
   });
 
   describe('PosComponent variant selection & barcode resolution', () => {
