@@ -9,6 +9,10 @@ export interface InventoryTransaction {
   quantity: number;
   previousQuantity: number;
   newQuantity: number;
+  unitCost?: number | null;
+  totalCost?: number | null;
+  stockBatchId?: string | null;
+  batchNumber?: string | null;
   referenceId?: string | null;
   referenceType?: string | null;
   notes?: string | null;
@@ -42,7 +46,67 @@ export interface CreateStockAdjustmentDto {
   productId: string;
   productVariantId?: string | null;
   quantity: number;
+  unitCost?: number | null;
+  stockBatchId?: string | null;
+  batchNumber?: string | null;
   notes?: string;
+}
+
+export interface StockBatch {
+  id: string;
+  tenantId?: string | null;
+  productId: string;
+  productName: string;
+  productVariantId?: string | null;
+  variantName?: string | null;
+  sku: string;
+  purchaseItemId?: string | null;
+  purchaseId?: string | null;
+  purchaseNumber?: string | null;
+  sourceType: string;
+  sourceReferenceId?: string | null;
+  batchNumber: string;
+  initialQuantity: number;
+  remainingQuantity: number;
+  unitCost: number;
+  totalCost: number;
+  remainingValue: number;
+  receivedAt: string;
+  notes?: string | null;
+  createdBy?: string | null;
+  createdAt: string;
+}
+
+export interface StockBatchFilter {
+  productId?: string;
+  productVariantId?: string;
+  includeDepleted?: boolean;
+  searchTerm?: string;
+  pageIndex?: number;
+  pageSize?: number;
+}
+
+export interface PagedStockBatches {
+  items: StockBatch[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  hasPrevious: boolean;
+  hasNext: boolean;
+}
+
+export interface ProductStockBatchesSummary {
+  productId: string;
+  productName: string;
+  productVariantId?: string | null;
+  variantName?: string | null;
+  sku: string;
+  defaultCost: number;
+  totalQuantity: number;
+  totalValue: number;
+  averageUnitCost: number;
+  batches: StockBatch[];
 }
 
 export interface VariantStockItem {
@@ -56,6 +120,10 @@ export interface VariantStockItem {
   reorderLevel: number;
   isActive: boolean;
   isLowStock: boolean;
+  defaultCost?: number;
+  purchasePrice?: number;
+  averageUnitCost?: number;
+  inventoryValue?: number;
 }
 
 export interface ProductStock {
@@ -65,6 +133,10 @@ export interface ProductStock {
   hasVariants?: boolean;
   quantityInStock: number;
   minimumStock: number;
+  defaultCost?: number;
+  averageUnitCost?: number;
+  inventoryValue?: number;
   variants?: VariantStockItem[];
+  openBatches?: StockBatch[];
   recentTransactions: InventoryTransaction[];
 }

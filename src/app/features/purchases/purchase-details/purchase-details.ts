@@ -8,7 +8,9 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatTableModule } from '@angular/material/table';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { BottleInventoryService } from '../../../core/services/bottle-inventory';
+import { PurchaseReturnDialogComponent } from './purchase-return-dialog';
 import { forkJoin, map, switchMap, of } from 'rxjs';
 import { Purchase } from '../../../models/purchase.model';
 import { PurchaseService } from '../../../services/purchase';
@@ -26,7 +28,8 @@ import { ConfirmDialogService } from '../../../ui/confirm-dialog/confirm-dialog.
     MatButtonModule,
     MatTableModule,
     MatProgressSpinnerModule,
-    MatSnackBarModule, TranslocoDirective],
+    MatSnackBarModule,
+    MatDialogModule, TranslocoDirective],
   templateUrl: './purchase-details.html',
   styleUrl: './purchase-details.scss',
 })
@@ -36,6 +39,7 @@ export class PurchaseDetailsComponent implements OnInit {
   private purchaseApi = inject(PurchaseService);
   private purchaseStore = inject(PurchaseStore);
   private snackBar = inject(MatSnackBar);
+  private dialog = inject(MatDialog);
     private confirmDialog = inject(ConfirmDialogService);
   private bottleInventoryApi = inject(BottleInventoryService);
   private authService = inject(AuthService);
@@ -45,7 +49,21 @@ export class PurchaseDetailsComponent implements OnInit {
   isLoading = signal(true);
   error = signal<string | null>(null);
   isBottleManagementEnabled = this.tenantService.isBottleManagementEnabled;
-    displayedColumns = ['productName', 'sku', 'quantity', 'unitCost', 'totalCost'];
+  displayedColumns = computed(() =>
+    this.purchase()?.status === 'Completed'
+      ? ['productName', 'sku', 'batchNumber', 'quantity', 'unitCost', 'totalCost']
+      : ['productName', 'sku', 'quantity', 'unitCost', 'totalCost']
+  );
+
+  canReturnItems = computed(() => {
+    const p = this.purchase();
+    if (!p || p.status !== 'Completed') return false;
+    return (p.items || []).some((i) => {
+      const unreturned = Math.max(0, i.quantity - (i.returnedQuantity || 0));
+      const rem = i.batchRemainingQuantity ?? unreturned;
+      return unreturned > 0 && rem > 0;
+    });
+  });
 
   bottleImpacts = computed(() => {
     const p = this.purchase();
@@ -155,6 +173,23 @@ export class PurchaseDetailsComponent implements OnInit {
           },
           error: (err) => this.snackBar.open(this.errMsg(err, 'Failed to complete purchase'), 'Close', { duration: 5000 }),
         });
+      });
+  }
+
+  openReturnDialog(): void {
+    const purchase = this.purchase();
+    if (!purchase) return;
+    this.dialog
+      .open(PurchaseReturnDialogComponent, {
+        width: '700px',
+        data: { purchase },
+      })
+      .afterClosed()
+      .subscribe((updated: Purchase | null) => {
+        if (!updated) return;
+        this.purchase.set(updated);
+        this.purchaseStore.loadPurchases();
+        this.snackBar.open('Purchase return processed and stock batch updated.', 'Close', { duration: 3500 });
       });
   }
 

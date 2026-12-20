@@ -71,6 +71,38 @@
       }
     </mat-form-field>
 
+    @if (isStockIn()) {
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Unit Cost for New Stock (ETB)</mat-label>
+        <span matTextPrefix class="input-currency-prefix">ETB&nbsp;</span>
+        <input matInput type="number" min="0" step="0.01" formControlName="unitCost" />
+        <mat-hint>Defaults to {{ defaultUnitCost() | number:'1.2-2' }} ETB. Override to record a different batch cost.</mat-hint>
+        @if (form.get('unitCost')?.hasError('min')) {
+          <mat-error>Unit cost cannot be negative.</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Batch Number (optional)</mat-label>
+        <input matInput type="text" formControlName="batchNumber" placeholder="Auto-generated if left blank" maxlength="80" />
+      </mat-form-field>
+    }
+
+    @if (isStockOut() && openBatches().length > 0) {
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Deduct From Batch (optional)</mat-label>
+        <mat-select formControlName="stockBatchId">
+          <mat-option value="">Automatic FIFO (oldest batch first)</mat-option>
+          @for (b of openBatches(); track b.id) {
+            <mat-option [value]="b.id">
+              {{ b.batchNumber }} — {{ b.remainingQuantity }} left @ {{ b.unitCost | number:'1.2-2' }} ETB
+            </mat-option>
+          }
+        </mat-select>
+        <mat-hint>Leave as Automatic FIFO unless removing units from a specific stock batch.</mat-hint>
+      </mat-form-field>
+    }
+
     <mat-form-field appearance="outline" class="full-width">
       <mat-label>{{ t('inventory.dialog.reason') }}</mat-label>
       <textarea matInput formControlName="notes" rows="3" [placeholder]="t('inventory.dialog.reasonPlaceholder')"></textarea>

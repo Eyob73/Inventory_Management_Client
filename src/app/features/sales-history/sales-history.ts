@@ -23,6 +23,7 @@ import { MatNativeDateModule } from '@angular/material/core';
 // Components & UI
 import { TableSkeleton, TableSkeletonColumn } from '../../ui/table-skeleton/table-skeleton';
 import { SaleDetailsDialogComponent } from '../../component/sale-details-dialog/sale-details-dialog';
+import { SaleReturnDialogComponent } from './sale-return-dialog';
 import { TranslocoService } from '@jsverse/transloco';
 import { ConfirmDialogService } from '../../ui/confirm-dialog/confirm-dialog.service';
 import { DataViewComponent, DataViewCardField, DataViewAction } from '../../shared/components/data-view/data-view.component';
@@ -123,13 +124,15 @@ export class SalesHistoryComponent implements OnInit {
       { id: 'view', icon: 'receipt_long', label: 'View Receipt' }
     ];
     if (this.canCancelSale) {
-      actions.push({ id: 'cancel', icon: 'cancel', label: 'Cancel Sale', color: 'warn' });
+      actions.push({ id: 'return', icon: 'assignment_return', label: 'Return Items', visibleFn: (s) => s.status === 'Completed' });
+      actions.push({ id: 'cancel', icon: 'cancel', label: 'Cancel Sale', color: 'warn', visibleFn: (s) => s.status !== 'Cancelled' });
     }
     return actions;
   });
 
   onCardAction(event: { actionId: string, item: any }) {
     if (event.actionId === 'view') this.viewDetails(event.item);
+    else if (event.actionId === 'return') this.returnItems(event.item);
     else if (event.actionId === 'cancel') this.cancelSale(event.item);
   }
 
@@ -369,6 +372,21 @@ export class SalesHistoryComponent implements OnInit {
       width: '680px',
       panelClass: 'pos-receipt-modal'
     });
+  }
+
+  returnItems(sale: Sale): void {
+    if (!this.canCancelSale || sale.status !== 'Completed') return;
+    this.dialog
+      .open(SaleReturnDialogComponent, {
+        width: '680px',
+        data: { sale },
+      })
+      .afterClosed()
+      .subscribe((updated: Sale | null) => {
+        if (!updated) return;
+        this.snackBar.open('Sale return processed and cost batches restored.', 'Close', { duration: 3500 });
+        this.loadSales();
+      });
   }
 
   cancelSale(sale: Sale): void {

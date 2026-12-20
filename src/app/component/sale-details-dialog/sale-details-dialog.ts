@@ -40,6 +40,25 @@ export class SaleDetailsDialogComponent {
     return this.data.sale;
   }
 
+  get hasCostInfo(): boolean {
+    return (this.sale.items || []).some((i) => i.unitCost != null || i.totalCost != null);
+  }
+
+  get totalNetCogs(): number {
+    return (this.sale.items || []).reduce((sum, i) => {
+      const totalCost = i.totalCost ?? ((i.unitCost ?? 0) * i.quantity);
+      return sum + Math.max(0, totalCost - (i.returnedTotalCost || 0));
+    }, 0);
+  }
+
+  get netRevenue(): number {
+    return Math.max(0, (this.sale.totalAmount || 0) - (this.sale.returnedAmount || 0));
+  }
+
+  get estimatedGrossProfit(): number {
+    return this.netRevenue - this.totalNetCogs;
+  }
+
   get totalBottleDeposit(): number {
     return this.sale.items?.reduce((sum, item) => sum + (item.isBottleExchange === false ? (item.quantity * (item.bottleDepositAmount || 0)) : 0), 0) || (this.sale.totalBottleDeposit || 0);
   }

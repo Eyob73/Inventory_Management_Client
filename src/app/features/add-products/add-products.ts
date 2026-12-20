@@ -901,7 +901,7 @@ export class AddProducts implements OnInit {
           barcode: r.barcode.trim() || null,
           price: Number(r.price) || 0,
           cost: Number(r.cost) || 0,
-          purchasePrice: Number(r.purchasePrice ?? r.cost) || 0,
+          purchasePrice: r.id ? (r.purchasePrice != null ? Number(r.purchasePrice) : null) : (Number(r.cost) || 0),
           stockQuantity: Number(r.stockQuantity) || 0,
           minimumStockLevel: Number(r.minimumStockLevel) || 0,
           maximumStockLevel: r.maximumStockLevel !== null && r.maximumStockLevel !== undefined ? Number(r.maximumStockLevel) : null,

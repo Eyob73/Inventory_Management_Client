@@ -69,12 +69,27 @@
           </td>
           <td><code class="sku-code">{{ item.sku }}</code></td>
           <td class="text-right">{{ item.unitPrice | number:'1.2-2' }} ETB</td>
-          <td class="text-center font-bold">{{ item.quantity }}</td>
+          <td class="text-center font-bold">
+            {{ item.quantity }}
+            @if ((item.returnedQuantity || 0) > 0) {
+              <div style="font-size:10.5px; color:var(--rose, #d32f2f); font-weight:500;">({{ item.returnedQuantity }} ret.)</div>
+            }
+          </td>
           <td class="text-right font-semibold">{{ item.subtotal | number:'1.2-2' }} ETB</td>
         </tr>
       </tbody>
     </table>
   </div>
+
+  @if (hasCostInfo) {
+    <div class="no-print" style="margin: 12px 0; padding: 10px 14px; border-radius: 8px; background: var(--canvas); border: 1px solid var(--border); font-size: 13px; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between;">
+      <div><strong>Internal Cost Snapshot (COGS):</strong> {{ totalNetCogs | number:'1.2-2' }} ETB</div>
+      @if ((sale.returnedAmount || 0) > 0) {
+        <div><strong>Returned Amount:</strong> {{ sale.returnedAmount | number:'1.2-2' }} ETB</div>
+      }
+      <div><strong>Estimated Gross Profit:</strong> {{ estimatedGrossProfit | number:'1.2-2' }} ETB</div>
+    </div>
+  }
 
   <div class="totals-section">
     <div class="totals-summary">

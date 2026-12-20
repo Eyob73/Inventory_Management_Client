@@ -10,8 +10,25 @@ export interface PurchaseLine {
   sku?: string;
   variantAttributes?: VariantAttributeValueSelection[];
   quantity: number;
+  returnedQuantity?: number;
   unitCost: number;
   totalCost?: number;
+  stockBatchId?: string | null;
+  batchNumber?: string | null;
+  batchRemainingQuantity?: number | null;
+  isReturnable?: boolean;
+  bottleTypeId?: string | null;
+  bottleTypeName?: string | null;
+}
+
+export interface PurchaseReturnLine {
+  purchaseItemId: string;
+  quantity: number;
+}
+
+export interface PurchaseReturnRequest {
+  notes?: string;
+  items: PurchaseReturnLine[];
 }
 
 export interface Purchase {

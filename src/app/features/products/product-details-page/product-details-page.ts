@@ -7,7 +7,9 @@ import { catchError } from 'rxjs/operators';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Product, ProductVariant } from '../../../models/products.model';
+import { ProductStockBatchesSummary } from '../../../models/inventory.model';
 import { ProductService } from '../../../services/product';
+import { InventoryApiService } from '../../../services/inventory';
 import { CategoryService } from '../../../services/category';
 import { SupplierService } from '../../../services/supplier';
 import { AuthStore } from '../../../store/auth.store';
@@ -27,6 +29,7 @@ export class ProductDetailsPage implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private productService = inject(ProductService);
+  private inventoryApi = inject(InventoryApiService);
   private categoryService = inject(CategoryService);
   private supplierService = inject(SupplierService);
   private authStore = inject(AuthStore);
@@ -34,6 +37,8 @@ export class ProductDetailsPage implements OnInit {
   private confirmDialog = inject(ConfirmDialogService);
 
   readonly product = signal<Product | null>(null);
+  readonly batchSummary = signal<ProductStockBatchesSummary | null>(null);
+  readonly includeDepletedBatches = signal(false);
   readonly categoryName = signal<string | null>(null);
   readonly supplierName = signal<string | null>(null);
   readonly isLoading = signal(true);
@@ -103,6 +108,21 @@ export class ProductDetailsPage implements OnInit {
     });
   }
 
+  onToggleDepletedBatches(includeDepleted: boolean): void {
+    this.includeDepletedBatches.set(includeDepleted);
+    const id = this.product()?.id;
+    if (id && this.showCost()) {
+      this.loadBatches(id);
+    }
+  }
+
+  private loadBatches(id: string): void {
+    this.inventoryApi.getProductBatches(id, null, this.includeDepletedBatches()).subscribe({
+      next: (res) => this.batchSummary.set(res),
+      error: () => this.batchSummary.set(null),
+    });
+  }
+
   private load(id: string): void {
     this.isLoading.set(true);
     this.error.set(null);
@@ -120,6 +140,9 @@ export class ProductDetailsPage implements OnInit {
             ? (suppliers.find((s) => s.id === product.supplierId)?.name ?? null)
             : null
         );
+        if (this.showCost()) {
+          this.loadBatches(id);
+        }
         this.isLoading.set(false);
       },
       error: (err) => {

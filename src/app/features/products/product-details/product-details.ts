@@ -10,6 +10,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Product, ProductVariant } from '../../../models/products.model';
+import { ProductStockBatchesSummary } from '../../../models/inventory.model';
 import { getStockStatus } from '../../../utils/product-permissions';
 import { environment } from '../../../../environments/environment';
 import { ImagePreviewDialogComponent } from '../../../ui/image-preview-dialog/image-preview-dialog.component';
@@ -41,9 +42,12 @@ export class ProductDetails {
   readonly supplierName = input<string | null>(null);
   readonly showCost = input(true);
   readonly canEdit = input(false);
+  readonly batchSummary = input<ProductStockBatchesSummary | null>(null);
+  readonly includeDepletedBatches = input(false);
 
   readonly toggleVariantStatus = output<ProductVariant>();
   readonly deleteVariant = output<ProductVariant>();
+  readonly toggleDepletedBatches = output<boolean>();
 
   readonly variantSearch = signal('');
   readonly variantStatusFilter = signal<'all' | 'active' | 'inactive' | 'low'>('all');
