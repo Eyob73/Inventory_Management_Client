@@ -3,6 +3,7 @@ import { signalStore, withState, withMethods, patchState } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { pipe, tap, catchError, EMPTY, exhaustMap } from 'rxjs';
 import { BottleReportsService, BottleDashboardStats } from '../core/services/bottle-reports';
+import { extractApiErrorMessage } from '../core/utils/bottle-transaction-type.util';
 
 export const BottleDashboardStore = signalStore(
   { providedIn: 'root' },
@@ -19,7 +20,7 @@ export const BottleDashboardStore = signalStore(
           api.getDashboardStats().pipe(
             tap((stats) => patchState(store, { stats, isLoading: false })),
             catchError((err) => {
-              patchState(store, { isLoading: false, error: err.message || 'Failed to load dashboard stats' });
+              patchState(store, { isLoading: false, error: extractApiErrorMessage(err, 'Failed to load dashboard stats') });
               return EMPTY;
             })
           )

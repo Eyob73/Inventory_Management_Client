@@ -13,6 +13,7 @@ import { CustomerBottleBalance } from '../../../../core/services/customer-bottle
 import { CustomerService, CustomerDetail } from '../../../../services/customer.service';
 import { BottleTypesService, BottleType } from '../../../../core/services/bottle-types';
 import { BottleTransactionsService, BottleTransaction } from '../../../../core/services/bottle-transactions';
+import { normalizeBottleTransactionType } from '../../../../core/utils/bottle-transaction-type.util';
 
 export interface CustomerBottleDetailsDialogData {
   balance: CustomerBottleBalance;
@@ -136,43 +137,24 @@ export class CustomerBottleDetailsDialogComponent implements OnInit {
   }
 
   getTransactionTypeKey(type: string | number): string {
-    const t = String(type).trim().toLowerCase();
-    switch (t) {
-      case '0':
-      case 'received': return 'received';
-      case '1':
-      case 'issued': return 'issued';
-      case '2':
-      case 'returned': return 'returned';
-      case '3':
-      case 'exchanged': return 'exchanged';
-      case '4':
-      case 'damaged': return 'damaged';
-      case '5':
-      case 'lost': return 'lost';
-      case '6':
-      case 'adjustment': return 'adjustment';
-      case '7':
-      case 'transfer': return 'transfer';
-      default: return t;
-    }
+    return normalizeBottleTransactionType(type);
   }
 
   getTransactionBadgeClass(type: string | number): string {
-    const t = String(type).toLowerCase();
-    if (t.includes('issued') || t === '1') return 'badge--issued';
-    if (t.includes('returned') || t === '2') return 'badge--returned';
-    if (t.includes('damaged') || t === '3') return 'badge--damaged';
-    if (t.includes('lost') || t === '4') return 'badge--lost';
+    const t = normalizeBottleTransactionType(type);
+    if (t === 'issued') return 'badge--issued';
+    if (t === 'returned') return 'badge--returned';
+    if (t === 'damaged') return 'badge--damaged';
+    if (t === 'lost') return 'badge--lost';
     return 'badge--default';
   }
 
   getCardAccentClass(type: string | number): string {
-    const t = String(type).toLowerCase();
-    if (t.includes('issued') || t === '1') return 'card-accent--issued';
-    if (t.includes('returned') || t === '2') return 'card-accent--returned';
-    if (t.includes('damaged') || t === '3') return 'card-accent--damaged';
-    if (t.includes('lost') || t === '4') return 'card-accent--lost';
+    const t = normalizeBottleTransactionType(type);
+    if (t === 'issued') return 'card-accent--issued';
+    if (t === 'returned') return 'card-accent--returned';
+    if (t === 'damaged') return 'card-accent--damaged';
+    if (t === 'lost') return 'card-accent--lost';
     return '';
   }
 

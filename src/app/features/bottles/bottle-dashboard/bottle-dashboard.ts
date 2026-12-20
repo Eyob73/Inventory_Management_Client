@@ -10,6 +10,7 @@ import { BottleTypesStore } from '../../../store/bottle-types.store';
 import { AuthStore } from '../../../store/auth.store';
 import { CardSkeleton } from '../../../ui/card-skeleton/card-skeleton';
 import { RouterModule } from '@angular/router';
+import { getBottleTxTranslationKey, normalizeBottleTransactionType } from '../../../core/utils/bottle-transaction-type.util';
 
 @Component({
   selector: 'app-bottle-dashboard',
@@ -45,11 +46,9 @@ export class BottleDashboardComponent implements OnInit {
   }
 
   getTxColorClass(type: string | number): string {
-    const typeStr = String(type).toLowerCase();
+    const typeStr = normalizeBottleTransactionType(type);
     if (typeStr.includes('issued')) return 'tx-issued';
     if (typeStr.includes('returned')) return 'tx-returned';
-    if (typeStr.includes('deposit') && typeStr.includes('collected')) return 'tx-deposit-collected';
-    if (typeStr.includes('deposit') && typeStr.includes('refunded')) return 'tx-deposit-refunded';
     if (typeStr.includes('exchange')) return 'tx-exchange';
     if (typeStr.includes('received') || typeStr.includes('add')) return 'tx-added';
     if (typeStr.includes('adjustment') || typeStr.includes('lost') || typeStr.includes('damaged')) return 'tx-adjustment';
@@ -57,11 +56,9 @@ export class BottleDashboardComponent implements OnInit {
   }
 
   getTxIcon(type: string | number): string {
-    const typeStr = String(type).toLowerCase();
+    const typeStr = normalizeBottleTransactionType(type);
     if (typeStr.includes('issued')) return 'arrow_outward';
     if (typeStr.includes('returned')) return 'arrow_downward';
-    if (typeStr.includes('deposit') && typeStr.includes('collected')) return 'attach_money';
-    if (typeStr.includes('deposit') && typeStr.includes('refunded')) return 'money_off';
     if (typeStr.includes('exchange')) return 'sync_alt';
     if (typeStr.includes('received') || typeStr.includes('add')) return 'add_circle';
     if (typeStr.includes('adjustment') || typeStr.includes('lost') || typeStr.includes('damaged')) return 'remove_circle';
@@ -69,19 +66,7 @@ export class BottleDashboardComponent implements OnInit {
   }
 
   getTxLabel(type: string | number): string {
-    const typeStr = String(type);
-    if (!Number.isNaN(Number(typeStr))) {
-        const num = Number(typeStr);
-        switch (num) {
-            case 0: return 'transactionTypes.received';
-            case 1: return 'transactionTypes.issued';
-            case 2: return 'transactionTypes.returned';
-            case 3: return 'transactionTypes.adjustment';
-            case 4: return 'transactionTypes.lost';
-            case 5: return 'transactionTypes.damaged';
-        }
-    }
-    return 'transactionTypes.' + typeStr.toLowerCase();
+    return getBottleTxTranslationKey(type);
   }
 
   getInventoryStatus(inv: any): string {

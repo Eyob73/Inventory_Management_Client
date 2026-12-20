@@ -103,6 +103,16 @@
       </mat-form-field>
     }
 
+    @if (bottlePreview(); as bp) {
+      <div class="bottle-impact-hint" style="padding:0.75rem 1rem;border-radius:8px;background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.25);font-size:0.85rem;margin-bottom:0.5rem;">
+        <div style="font-weight:600;margin-bottom:0.25rem;">Bottle Impact ({{ bp.name }})</div>
+        <div>Full: {{ bp.currentFull }} @if (bp.delta !== 0) { → <strong>{{ bp.nextFull }}</strong> } &nbsp;|&nbsp; Empty: {{ bp.currentEmpty }} @if (bp.delta !== 0) { → <strong>{{ bp.nextEmpty }}</strong> }</div>
+        @if (bp.delta < 0 && bp.nextFull < 0) {
+          <div style="color:#b91c1c;margin-top:0.25rem;">Insufficient full bottles for this removal.</div>
+        }
+      </div>
+    }
+
     <mat-form-field appearance="outline" class="full-width">
       <mat-label>{{ t('inventory.dialog.reason') }}</mat-label>
       <textarea matInput formControlName="notes" rows="3" [placeholder]="t('inventory.dialog.reasonPlaceholder')"></textarea>

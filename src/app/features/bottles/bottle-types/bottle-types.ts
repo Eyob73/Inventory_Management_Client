@@ -6,6 +6,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatPaginatorModule, MatPaginator, PageEvent } from '@angular/material/paginator';
+import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { FormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -14,6 +15,8 @@ import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { BottleType } from '../../../core/services/bottle-types';
 import { BottleTypeDialogComponent } from './bottle-type-dialog/bottle-type-dialog';
 import { BottleTypesStore } from '../../../store/bottle-types.store';
+import { BottleInventoryStore } from '../../../store/bottle-inventory.store';
+import { BottleDashboardStore } from '../../../store/bottle-dashboard.store';
 import { TableSkeleton } from '../../../ui/table-skeleton/table-skeleton';
 import { ConfirmDialogService } from '../../../ui/confirm-dialog/confirm-dialog.service';
 import { DataViewComponent, DataViewCardField, DataViewAction } from '../../../shared/components/data-view/data-view.component';
@@ -28,7 +31,8 @@ import { DataViewComponent, DataViewCardField, DataViewAction } from '../../../s
     MatButtonModule, 
     MatIconModule, 
     MatDialogModule, 
-    MatPaginatorModule, 
+    MatPaginatorModule,
+    MatSnackBarModule,
     TableSkeleton, 
     FormsModule, 
     MatFormFieldModule, 
@@ -41,6 +45,9 @@ import { DataViewComponent, DataViewCardField, DataViewAction } from '../../../s
 })
 export class BottleTypesComponent implements OnInit, OnDestroy {
   store = inject(BottleTypesStore);
+  private inventoryStore = inject(BottleInventoryStore);
+  private dashboardStore = inject(BottleDashboardStore);
+  private snackBar = inject(MatSnackBar);
   displayedColumns: string[] = ['name', 'depositAmount', 'actions'];
   
   dataSource = new MatTableDataSource<BottleType>([]);
@@ -103,23 +110,27 @@ export class BottleTypesComponent implements OnInit, OnDestroy {
 
   addType(): void {
     const dialogRef = this.dialog.open(BottleTypeDialogComponent, {
-      width: '400px'
+      width: '420px',
+      disableClose: true
     });
-    dialogRef.afterClosed().subscribe(result => {
-      if (result) {
-        this.store.createBottleType(result);
+    dialogRef.afterClosed().subscribe(saved => {
+      if (saved) {
+        this.refreshAll();
+        this.snackBar.open('Bottle type created.', 'Close', { duration: 3000 });
       }
     });
   }
 
   editType(bottleType: BottleType): void {
     const dialogRef = this.dialog.open(BottleTypeDialogComponent, {
-      width: '400px',
+      width: '420px',
+      disableClose: true,
       data: bottleType
     });
-    dialogRef.afterClosed().subscribe(result => {
-      if (result) {
-        this.store.updateBottleType({ id: bottleType.id, payload: result });
+    dialogRef.afterClosed().subscribe(saved => {
+      if (saved) {
+        this.refreshAll();
+        this.snackBar.open('Bottle type updated.', 'Close', { duration: 3000 });
       }
     });
   }
@@ -128,8 +139,18 @@ export class BottleTypesComponent implements OnInit, OnDestroy {
     this.confirmService.confirmDelete('Bottle Type', type.name).subscribe(confirmed => {
       if (confirmed) {
         this.store.deleteBottleType(type.id);
+        setTimeout(() => {
+          this.inventoryStore.loadInventory();
+          this.dashboardStore.loadDashboardStats();
+        }, 400);
       }
     });
+  }
+
+  private refreshAll(): void {
+    this.store.loadBottleTypes();
+    this.inventoryStore.loadInventory();
+    this.dashboardStore.loadDashboardStats();
   }
 }
 

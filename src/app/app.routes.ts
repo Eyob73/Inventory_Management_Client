@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { inject } from '@angular/core';
 import { roleGuard, authGuard, noAuthGuard } from './guards/role.guard';
+import { bottleManagementGuard } from './guards/bottle-management.guard';
 import { AuthStore } from './store/auth.store';
 
 export const routes: Routes = [
@@ -195,6 +196,7 @@ export const routes: Routes = [
       // ── Bottles ──────────────────────────────────────────────────
       {
         path: 'bottles',
+        canActivate: [bottleManagementGuard],
         loadChildren: () => import('./features/bottles/bottles.routes').then((m) => m.BOTTLE_ROUTES),
       },
 

@@ -12,29 +12,29 @@
       @if (purchase(); as po) {
       <div class="pdp-header-actions">
         @if (po.status === 'Draft') {
-        <button type="button" class="btn btn--secondary" (click)="edit()">
+        <button type="button" class="btn btn--secondary" (click)="edit()" [disabled]="isSubmitting()">
           <mat-icon>edit</mat-icon>
           <span>{{ t('purchases.details.btnEdit') }}</span>
         </button>
-        <button type="button" class="btn btn--primary" (click)="complete()">
+        <button type="button" class="btn btn--primary" (click)="complete()" [disabled]="isSubmitting()">
           <mat-icon>check_circle</mat-icon>
           <span>{{ t('purchases.details.btnComplete') }}</span>
         </button>
         }
         @if (canReturnItems()) {
-        <button type="button" class="btn btn--secondary" (click)="openReturnDialog()">
+        <button type="button" class="btn btn--secondary" (click)="openReturnDialog()" [disabled]="isSubmitting()">
           <mat-icon>assignment_return</mat-icon>
           <span>Return Items</span>
         </button>
         }
         @if (po.status !== 'Cancelled') {
-        <button type="button" class="btn btn--outline-warning" (click)="cancelPurchase()">
+        <button type="button" class="btn btn--outline-warning" (click)="cancelPurchase()" [disabled]="isSubmitting()">
           <mat-icon>cancel</mat-icon>
           <span>{{ t('purchases.details.btnCancel') }}</span>
         </button>
         }
         @if (canDelete && po.status === 'Draft') {
-        <button type="button" class="btn btn--outline-danger" (click)="deleteDraft()">
+        <button type="button" class="btn btn--outline-danger" (click)="deleteDraft()" [disabled]="isSubmitting()">
           <mat-icon>delete_outline</mat-icon>
           <span>{{ t('purchases.details.btnDelete') }}</span>
         </button>
@@ -177,29 +177,29 @@
 
       <div class="dialog-actions">
         @if (po.status === 'Draft') {
-        <button type="button" class="btn btn--secondary" (click)="edit()">
+        <button type="button" class="btn btn--secondary" (click)="edit()" [disabled]="isSubmitting()">
           <mat-icon>edit</mat-icon>
           <span>{{ t('purchases.details.btnEdit') }}</span>
         </button>
-        <button type="button" class="btn btn--primary" (click)="complete()">
+        <button type="button" class="btn btn--primary" (click)="complete()" [disabled]="isSubmitting()">
           <mat-icon>check_circle</mat-icon>
           <span>{{ t('purchases.details.btnComplete') }}</span>
         </button>
         }
         @if (canReturnItems()) {
-        <button type="button" class="btn btn--secondary" (click)="openReturnDialog()">
+        <button type="button" class="btn btn--secondary" (click)="openReturnDialog()" [disabled]="isSubmitting()">
           <mat-icon>assignment_return</mat-icon>
           <span>Return Items</span>
         </button>
         }
         @if (po.status !== 'Cancelled') {
-        <button type="button" class="btn btn--outline-warning" (click)="cancelPurchase()">
+        <button type="button" class="btn btn--outline-warning" (click)="cancelPurchase()" [disabled]="isSubmitting()">
           <mat-icon>cancel</mat-icon>
           <span>{{ t('purchases.details.btnCancel') }}</span>
         </button>
         }
         @if (canDelete && po.status === 'Draft') {
-        <button type="button" class="btn btn--outline-danger" (click)="deleteDraft()">
+        <button type="button" class="btn btn--outline-danger" (click)="deleteDraft()" [disabled]="isSubmitting()">
           <mat-icon>delete_outline</mat-icon>
           <span>{{ t('purchases.details.btnDelete') }}</span>
         </button>

@@ -62,8 +62,11 @@ export class BottleReportsService {
 }
 
 export interface BottleDashboardStats {
+  totalBottleTypes?: number;
   totalFullBottles: number;
   totalEmptyBottles: number;
   totalBottlesWithCustomers: number;
+  totalDamagedBottles?: number;
+  totalLostBottles?: number;
   totalPendingDepositLiability: number;
 }

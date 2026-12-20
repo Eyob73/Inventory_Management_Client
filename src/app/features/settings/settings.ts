@@ -360,6 +360,7 @@ export class SettingsComponent implements OnInit {
         payload = {
           company: this.company,
           adminInventory: this.adminInventory,
+          adminBottle: this.adminBottle,
           adminCurrency: this.adminCurrency,
           adminNotifications: this.adminNotifications,
           adminSecurity: this.adminSecurity,
@@ -375,18 +376,8 @@ export class SettingsComponent implements OnInit {
         });
       }
 
-      this.saveSuccess.set(true);
-      setTimeout(() => this.saveSuccess.set(false), 3000);
-
       if (role === 'admin' || role === 'manager') {
-        localStorage.setItem('inv_tenant_cache', JSON.stringify({
-          company: this.company,
-          lowStockThreshold: this.adminInventory.lowStockThreshold,
-          enableBottleManagement: this.adminBottle.enableBottleManagement,
-          posPaymentVerificationEnabled: this.posPaymentVerificationEnabled()
-        }));
-
-        this.tenantApi.updateMyTenant({
+        const tenantPayload: any = {
           name: this.company.name,
           address: this.company.address,
           phone: this.company.phone,
@@ -394,15 +385,35 @@ export class SettingsComponent implements OnInit {
           website: this.company.website,
           taxId: this.company.taxId,
           lowStockThreshold: this.adminInventory.lowStockThreshold,
-          enableBottleManagement: this.adminBottle.enableBottleManagement,
           posPaymentVerificationEnabled: this.posPaymentVerificationEnabled(),
-        }).subscribe({
+        };
+        if (role === 'admin') {
+          tenantPayload.enableBottleManagement = this.adminBottle.enableBottleManagement;
+        }
+
+        this.tenantApi.updateMyTenant(tenantPayload).subscribe({
           next: () => {
-            this.tenantApi.isBottleManagementEnabled.set(this.adminBottle.enableBottleManagement);
+            const effectiveBottle = role === 'admin'
+              ? this.adminBottle.enableBottleManagement
+              : this.tenantApi.isBottleManagementEnabled();
+            localStorage.setItem('inv_tenant_cache', JSON.stringify({
+              company: this.company,
+              lowStockThreshold: this.adminInventory.lowStockThreshold,
+              enableBottleManagement: effectiveBottle,
+              posPaymentVerificationEnabled: this.posPaymentVerificationEnabled()
+            }));
+            if (role === 'admin') {
+              this.tenantApi.isBottleManagementEnabled.set(this.adminBottle.enableBottleManagement);
+            }
             this.tenantApi.isPaymentVerificationEnabled.set(this.posPaymentVerificationEnabled());
+            this.saveSuccess.set(true);
+            setTimeout(() => this.saveSuccess.set(false), 3000);
           },
           error: (err) => console.error('Failed to update tenant profile', err)
         });
+      } else {
+        this.saveSuccess.set(true);
+        setTimeout(() => this.saveSuccess.set(false), 3000);
       }
     } catch (e) {
       console.error('Failed to save settings', e);

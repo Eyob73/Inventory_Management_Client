@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
@@ -51,7 +51,10 @@ export class CustomerBottlesService {
     return this.http.get<PagedCustomerBottleResponse>(this.apiUrl + '/paged', { params });
   }
 
-  returnBottles(request: { customerId: string | null, bottleTypeId: string, quantity: number, refundAmount: number }): Observable<void> {
-    return this.http.post<void>(this.apiUrl + '/return', request);
+  returnBottles(request: { customerId: string | null; bottleTypeId: string; quantity: number; refundAmount: number; idempotencyKey?: string }): Observable<void> {
+    const headers = request.idempotencyKey
+      ? new HttpHeaders({ 'Idempotency-Key': request.idempotencyKey })
+      : undefined;
+    return this.http.post<void>(this.apiUrl + '/return', request, { headers });
   }
 }

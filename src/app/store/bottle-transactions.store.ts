@@ -3,7 +3,8 @@ import { signalStore, withComputed, withMethods, patchState, withState } from '@
 import { withEntities, setAllEntities } from '@ngrx/signals/entities';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { pipe, tap, catchError, EMPTY, exhaustMap, switchMap } from 'rxjs';
-import { BottleTransactionsService, BottleTransaction, PagedBottleTransactionResponse } from '../core/services/bottle-transactions';
+import { BottleTransactionsService, BottleTransaction } from '../core/services/bottle-transactions';
+import { extractApiErrorMessage } from '../core/utils/bottle-transaction-type.util';
 
 export const BottleTransactionsStore = signalStore(
   { providedIn: 'root' },
@@ -28,8 +29,8 @@ export const BottleTransactionsStore = signalStore(
           const query = params || {};
           const reqPageIndex = query.pageIndex ?? store.pageIndex();
           const reqPageSize = query.pageSize ?? store.pageSize();
-          const search = query.search ?? store.search();
-          const status = query.status !== undefined ? query.status : store.status();
+          const search = 'search' in query ? (query.search ?? '') : store.search();
+          const status = 'status' in query ? query.status : store.status();
           
           return api.getPagedTransactions(reqPageIndex, reqPageSize, search, status).pipe(
             tap((res) => {
@@ -43,7 +44,7 @@ export const BottleTransactionsStore = signalStore(
               });
             }),
             catchError((err) => {
-              patchState(store, { isLoading: false, error: err.message || 'Failed to load bottle transactions' });
+              patchState(store, { isLoading: false, error: extractApiErrorMessage(err, 'Failed to load bottle transactions') });
               return EMPTY;
             })
           );

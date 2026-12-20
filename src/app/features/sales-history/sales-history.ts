@@ -31,6 +31,11 @@ import { DataViewComponent, DataViewCardField, DataViewAction } from '../../shar
 // Services & Models
 import { SaleService } from '../../services/sale.service';
 import { AuthService } from '../../services/auth';
+import { TenantApiService } from '../../services/tenant';
+import { BottleInventoryStore } from '../../store/bottle-inventory.store';
+import { BottleDashboardStore } from '../../store/bottle-dashboard.store';
+import { BottleTransactionsStore } from '../../store/bottle-transactions.store';
+import { CustomerBottlesStore } from '../../store/customer-bottles.store';
 import { Sale, SaleFilter } from '../../models/sale.model';
 import {
   formatPaymentMethod,
@@ -68,6 +73,11 @@ import {
 export class SalesHistoryComponent implements OnInit {
   private saleService = inject(SaleService);
   private authService = inject(AuthService);
+  private tenantService = inject(TenantApiService);
+  private bottleInventoryStore = inject(BottleInventoryStore);
+  private bottleDashboardStore = inject(BottleDashboardStore);
+  private bottleTransactionsStore = inject(BottleTransactionsStore);
+  private customerBottlesStore = inject(CustomerBottlesStore);
   private snackBar = inject(MatSnackBar);
   private dialog = inject(MatDialog);
   private confirmDialog = inject(ConfirmDialogService);
@@ -385,6 +395,7 @@ export class SalesHistoryComponent implements OnInit {
       .subscribe((updated: Sale | null) => {
         if (!updated) return;
         this.snackBar.open('Sale return processed and cost batches restored.', 'Close', { duration: 3500 });
+        this.refreshBottleStores();
         this.loadSales();
       });
   }
@@ -410,6 +421,7 @@ export class SalesHistoryComponent implements OnInit {
           this.snackBar.open(this.translocoService.translate('salesHistoryDialog.cancelSuccess', { saleNumber: sale.saleNumber }), 'Success', {
             duration: 3500
           });
+          this.refreshBottleStores();
           this.loadSales();
         },
         error: (err) => {
@@ -418,5 +430,13 @@ export class SalesHistoryComponent implements OnInit {
         }
       });
     });
+  }
+
+  private refreshBottleStores(): void {
+    if (!this.tenantService.isBottleManagementEnabled()) return;
+    this.bottleInventoryStore.loadInventory();
+    this.bottleDashboardStore.loadDashboardStats();
+    this.bottleTransactionsStore.loadTransactions();
+    this.customerBottlesStore.loadBalances();
   }
 }

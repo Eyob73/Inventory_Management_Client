@@ -85,9 +85,7 @@
           <h2 class="section-title">{{ t('recentActivity') }}</h2>
           <p class="section-subtitle">{{ t('recentActivityDesc') }}</p>
         </div>
-        @if (canEditTypes()) {
-          <a routerLink="/bottles/transactions" class="action-link">{{ t('viewAll') }} <mat-icon>arrow_forward</mat-icon></a>
-        }
+        <a routerLink="/bottles/transactions" class="action-link">{{ t('viewAll') }} <mat-icon>arrow_forward</mat-icon></a>
       </div>
       
       @if (transactionsStore.isLoading()) {
@@ -193,7 +191,7 @@
                   <tr>
                     <td class="font-medium">{{ inv.bottleTypeName }}</td>
                     <td class="text-muted">{{ getBottleTypeDetails(inv.bottleTypeId)?.capacity || '-' }}</td>
-                    <td class="text-right font-mono">{{ inv.emptyBottles + inv.fullBottles + inv.withCustomers }}</td>
+                    <td class="text-right font-mono">{{ inv.emptyBottles + inv.fullBottles + inv.withCustomers + (inv.damagedBottles || 0) + (inv.lostBottles || 0) }}</td>
                     <td class="text-right font-mono">{{ inv.emptyBottles }}</td>
                     <td class="text-right font-mono">{{ inv.withCustomers }}</td>
                     <td class="text-right font-mono">{{ getBottleTypeDetails(inv.bottleTypeId)?.depositAmount | currency:'ETB ' }}</td>

@@ -25,6 +25,10 @@ import { ProductService } from '../../services/product';
 import { CategoryService, Category } from '../../services/category';
 import { CustomerService, Customer } from '../../services/customer.service';
 import { SaleService } from '../../services/sale.service';
+import { BottleInventoryStore } from '../../store/bottle-inventory.store';
+import { BottleDashboardStore } from '../../store/bottle-dashboard.store';
+import { BottleTransactionsStore } from '../../store/bottle-transactions.store';
+import { CustomerBottlesStore } from '../../store/customer-bottles.store';
 import { Product, ProductVariant } from '../../models/products.model';
 import { CreateSaleRequest, Sale } from '../../models/sale.model';
 import { BarcodeScannerDialog } from '../../shared/components/barcode-scanner-dialog/barcode-scanner-dialog';
@@ -102,6 +106,10 @@ export class PosComponent implements OnInit, OnDestroy {
   private categoryService = inject(CategoryService);
   private customerService = inject(CustomerService);
   private saleService = inject(SaleService);
+  private bottleInventoryStore = inject(BottleInventoryStore);
+  private bottleDashboardStore = inject(BottleDashboardStore);
+  private bottleTransactionsStore = inject(BottleTransactionsStore);
+  private customerBottlesStore = inject(CustomerBottlesStore);
   private snackBar = inject(MatSnackBar);
   private dialog = inject(MatDialog);
   private confirmDialog = inject(ConfirmDialogService);
@@ -231,7 +239,9 @@ export class PosComponent implements OnInit, OnDestroy {
   );
 
   readonly totalBottleDeposit = computed(() =>
-    this.cart().reduce((sum, item) => sum + (item.isBottleExchange ? 0 : (item.quantity * item.bottleDepositAmount)), 0)
+    this.isBottleManagementEnabled()
+      ? this.cart().reduce((sum, item) => sum + (item.isBottleExchange ? 0 : (item.quantity * item.bottleDepositAmount)), 0)
+      : 0
   );
 
   readonly itemDiscountsTotal = computed(() =>
@@ -252,7 +262,9 @@ export class PosComponent implements OnInit, OnDestroy {
   });
 
   readonly grandTotal = computed(() =>
-    Math.max(0, this.cartSubtotal() - this.totalDiscount() + this.calculatedTax()) + this.totalBottleDeposit() + Math.max(0, this.additionalBottleDeposit())
+    Math.max(0, this.cartSubtotal() - this.totalDiscount() + this.calculatedTax()) +
+    this.totalBottleDeposit() +
+    (this.isBottleManagementEnabled() ? Math.max(0, Number(this.additionalBottleDeposit()) || 0) : 0)
   );
 
   readonly changeAmount = computed(() => {
@@ -750,7 +762,7 @@ export class PosComponent implements OnInit, OnDestroy {
       amountReceived: grandTotalVal,
       discountAmount: this.discountAmount(),
       taxAmount: parseFloat(this.calculatedTax().toFixed(2)),
-      additionalBottleDeposit: this.additionalBottleDeposit(),
+      additionalBottleDeposit: this.isBottleManagementEnabled() ? Math.max(0, Number(this.additionalBottleDeposit()) || 0) : 0,
       notes: this.saleNotes().trim() || undefined,
       items: this.cart().map((item) => ({
         productId: item.product.id,
@@ -879,6 +891,12 @@ export class PosComponent implements OnInit, OnDestroy {
           // Reset cart & refresh product inventory stock levels
           this.clearCart();
           this.loadProducts();
+          if (this.isBottleManagementEnabled()) {
+            this.bottleInventoryStore.loadInventory();
+            this.bottleDashboardStore.loadDashboardStats();
+            this.bottleTransactionsStore.loadTransactions();
+            this.customerBottlesStore.loadBalances();
+          }
           this.isMobileCheckoutView.set(false);
           this.checkoutState.set('idle');
         },

@@ -11,6 +11,7 @@ export interface BottleType {
   capacity: string;
   material: string;
   isActive: boolean;
+  quantity?: number;
   createdAt: Date;
 }
 

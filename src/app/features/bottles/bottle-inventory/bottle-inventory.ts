@@ -6,6 +6,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatPaginatorModule, MatPaginator } from '@angular/material/paginator';
+import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { FormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -14,8 +15,10 @@ import { BottleInventory } from '../../../core/services/bottle-inventory';
 import { AdjustInventoryDialogComponent } from './adjust-inventory-dialog/adjust-inventory-dialog';
 import { OpeningBalanceDialogComponent } from './opening-balance-dialog/opening-balance-dialog';
 import { BottleInventoryStore } from '../../../store/bottle-inventory.store';
+import { BottleDashboardStore } from '../../../store/bottle-dashboard.store';
+import { BottleTransactionsStore } from '../../../store/bottle-transactions.store';
 import { TableSkeleton } from '../../../ui/table-skeleton/table-skeleton';
-import { DataViewComponent, DataViewCardField, DataViewAction } from '../../../shared/components/data-view/data-view.component';
+import { DataViewComponent, DataViewCardField } from '../../../shared/components/data-view/data-view.component';
 
 @Component({
   selector: 'app-bottle-inventory',
@@ -27,7 +30,8 @@ import { DataViewComponent, DataViewCardField, DataViewAction } from '../../../s
     MatButtonModule, 
     MatIconModule, 
     MatDialogModule, 
-    MatPaginatorModule, 
+    MatPaginatorModule,
+    MatSnackBarModule,
     TableSkeleton, 
     FormsModule, 
     MatFormFieldModule, 
@@ -39,7 +43,10 @@ import { DataViewComponent, DataViewCardField, DataViewAction } from '../../../s
 })
 export class BottleInventoryComponent implements OnInit, OnDestroy {
   store = inject(BottleInventoryStore);
-  displayedColumns: string[] = ['bottleTypeName', 'fullBottles', 'emptyQuantity', 'damagedBottles', 'lostBottles', 'lastUpdatedAt'];
+  private dashboardStore = inject(BottleDashboardStore);
+  private transactionsStore = inject(BottleTransactionsStore);
+  private snackBar = inject(MatSnackBar);
+  displayedColumns: string[] = ['bottleTypeName', 'fullBottles', 'emptyBottles', 'damagedBottles', 'lostBottles', 'lastUpdatedAt'];
 
   dataSource = new MatTableDataSource<BottleInventory>([]);
   pageSizeOptions = [5, 10, 25, 50];
@@ -48,10 +55,10 @@ export class BottleInventoryComponent implements OnInit, OnDestroy {
 
   cardFields = computed<DataViewCardField[]>(() => [
     { key: 'bottleTypeName', label: 'Bottle Type', type: 'text' },
-    { key: 'fullBottles', label: 'Full', type: 'text', valueFn: (i: any) => String(i.fullBottles || 0) },
-    { key: 'emptyQuantity', label: 'Empty', type: 'text', valueFn: (i: any) => String(i.emptyQuantity || 0) },
-    { key: 'damagedBottles', label: 'Damaged', type: 'text', valueFn: (i: any) => String(i.damagedBottles || 0) },
-    { key: 'lostBottles', label: 'Lost', type: 'text', valueFn: (i: any) => String(i.lostBottles || 0) },
+    { key: 'fullBottles', label: 'Full', type: 'text', valueFn: (i: any) => String(i.fullBottles ?? 0) },
+    { key: 'emptyBottles', label: 'Empty', type: 'text', valueFn: (i: any) => String(i.emptyBottles ?? 0) },
+    { key: 'damagedBottles', label: 'Damaged', type: 'text', valueFn: (i: any) => String(i.damagedBottles ?? 0) },
+    { key: 'lostBottles', label: 'Lost', type: 'text', valueFn: (i: any) => String(i.lostBottles ?? 0) },
     { key: 'lastUpdatedAt', label: 'Last Updated', type: 'date' }
   ]);
 
@@ -86,24 +93,33 @@ export class BottleInventoryComponent implements OnInit, OnDestroy {
 
   setOpeningBalance(): void {
     const dialogRef = this.dialog.open(OpeningBalanceDialogComponent, {
-      width: '400px',
-      data: { inventory: this.store.inventory() }
+      width: '420px',
+      disableClose: true
     });
-    dialogRef.afterClosed().subscribe(result => {
-      if (result) {
-        this.store.adjustInventory(result);
+    dialogRef.afterClosed().subscribe(saved => {
+      if (saved) {
+        this.refreshAll();
+        this.snackBar.open('Opening empty bottle balance updated.', 'Close', { duration: 3000 });
       }
     });
   }
 
   adjustInventory(): void {
     const dialogRef = this.dialog.open(AdjustInventoryDialogComponent, {
-      width: '400px'
+      width: '420px',
+      disableClose: true
     });
-    dialogRef.afterClosed().subscribe(result => {
-      if (result) {
-        this.store.adjustInventory(result);
+    dialogRef.afterClosed().subscribe(saved => {
+      if (saved) {
+        this.refreshAll();
+        this.snackBar.open('Bottle inventory adjusted.', 'Close', { duration: 3000 });
       }
     });
+  }
+
+  private refreshAll(): void {
+    this.store.loadInventory();
+    this.dashboardStore.loadDashboardStats();
+    this.transactionsStore.loadTransactions();
   }
 }
