@@ -10,6 +10,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Product, ProductVariant } from '../../../models/products.model';
+import { StockBatch } from '../../../models/inventory.model';
 import { InventoryApiService } from '../../../services/inventory';
 import { ProductService } from '../../../services/product';
 
@@ -58,13 +59,52 @@ export class StockAdjustmentDialogComponent {
 
   selectedProduct = signal<Product | null>(null);
   variants = signal<ProductVariant[]>([]);
+  openBatches = signal<StockBatch[]>([]);
+  quantityValue = signal<number>(0);
+
+  isStockIn = computed(() => this.quantityValue() > 0);
+  isStockOut = computed(() => this.quantityValue() < 0);
+
+  defaultUnitCost = computed(() => {
+    const prod = this.selectedProduct();
+    if (!prod) return 0;
+    const vid = this.form.get('productVariantId')?.value;
+    if (vid) {
+      const v = this.variants().find(x => x.id === vid);
+      if (v) return v.cost > 0 ? v.cost : (v.purchasePrice || prod.cost || 0);
+    }
+    return prod.cost ?? 0;
+  });
 
   constructor(@Inject(MAT_DIALOG_DATA) public data: StockAdjustmentDialogData) {
     this.form = this.fb.group({
       productId: [this.data.productId || '', Validators.required],
       productVariantId: [this.data.productVariantId || ''],
       quantity: [null as number | null, [Validators.required, Validators.pattern(/^-?[1-9]\d*$/)]],
+      unitCost: [null as number | null, [Validators.min(0)]],
+      stockBatchId: [''],
+      batchNumber: [''],
       notes: ['', [Validators.required, Validators.minLength(3)]],
+    });
+
+    this.form.get('quantity')?.valueChanges.subscribe(val => {
+      const num = Number(val);
+      this.quantityValue.set(Number.isFinite(num) ? num : 0);
+      if (num > 0 && (this.form.get('unitCost')?.value === null || this.form.get('unitCost')?.value === undefined)) {
+        this.form.get('unitCost')?.setValue(this.defaultUnitCost());
+      }
+      if (num >= 0) {
+        this.form.get('stockBatchId')?.setValue('');
+      }
+    });
+
+    this.form.get('productVariantId')?.valueChanges.subscribe(vid => {
+      const pid = this.form.get('productId')?.value;
+      if (pid) {
+        this.form.get('unitCost')?.setValue(this.defaultUnitCost());
+        this.form.get('stockBatchId')?.setValue('');
+        if (vid) this.loadOpenBatches(pid, vid);
+      }
     });
 
     if (this.data.productId) {
@@ -76,6 +116,7 @@ export class StockAdjustmentDialogComponent {
     const prod = this.data.products.find((p) => p.id === productId) ?? null;
     this.selectedProduct.set(prod);
     const variantCtrl = this.form.get('productVariantId');
+    this.form.get('stockBatchId')?.setValue('');
 
     if (prod?.hasVariants || (prod?.variants?.length ?? 0) > 0) {
       variantCtrl?.setValidators([Validators.required]);
@@ -90,12 +131,27 @@ export class StockAdjustmentDialogComponent {
           error: () => this.variants.set([]),
         });
       }
+      this.form.get('unitCost')?.setValue(this.defaultUnitCost());
+      if (presetVariantId) {
+        this.loadOpenBatches(productId, presetVariantId);
+      } else {
+        this.openBatches.set([]);
+      }
     } else {
       variantCtrl?.clearValidators();
       variantCtrl?.setValue('');
       variantCtrl?.updateValueAndValidity();
       this.variants.set([]);
+      this.form.get('unitCost')?.setValue(prod?.cost ?? 0);
+      this.loadOpenBatches(productId, null);
     }
+  }
+
+  private loadOpenBatches(productId: string, variantId: string | null): void {
+    this.inventoryApi.getProductBatches(productId, variantId, false).subscribe({
+      next: (res) => this.openBatches.set(res.batches || []),
+      error: () => this.openBatches.set([]),
+    });
   }
 
   onCancel(): void {
@@ -109,13 +165,19 @@ export class StockAdjustmentDialogComponent {
     }
 
     const value = this.form.getRawValue();
+    const qty = Number(value.quantity);
     this.isSubmitting.set(true);
     this.errorMessage.set(null);
     this.inventoryApi
       .adjust({
         productId: value.productId!,
         productVariantId: value.productVariantId ? value.productVariantId : undefined,
-        quantity: Number(value.quantity),
+        quantity: qty,
+        unitCost: qty > 0 && value.unitCost !== null && value.unitCost !== undefined && (value.unitCost as any) !== ''
+          ? Number(value.unitCost)
+          : undefined,
+        stockBatchId: qty < 0 && value.stockBatchId ? value.stockBatchId : undefined,
+        batchNumber: qty > 0 && value.batchNumber?.trim() ? value.batchNumber.trim() : undefined,
         notes: value.notes?.trim() || undefined,
       })
       .subscribe({

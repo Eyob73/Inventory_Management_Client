@@ -234,6 +234,10 @@
                 <button mat-icon-button color="primary" [matTooltip]="t('salesHistory.table.viewReceipt')" (click)="viewDetails(element); $event.stopPropagation()">
                   <mat-icon>receipt_long</mat-icon>
                 </button>
+                <button *ngIf="canCancelSale" mat-icon-button matTooltip="Return Items"
+                  [disabled]="element.status !== 'Completed'" (click)="returnItems(element); $event.stopPropagation()">
+                  <mat-icon>assignment_return</mat-icon>
+                </button>
                 <button *ngIf="canCancelSale" mat-icon-button color="warn" [matTooltip]="t('salesHistory.table.cancelSale')"
                   [disabled]="element.status === 'Cancelled'" (click)="cancelSale(element); $event.stopPropagation()">
                   <mat-icon>cancel</mat-icon>

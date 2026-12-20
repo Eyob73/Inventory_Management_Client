@@ -16,7 +16,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { InventoryApiService } from '../../services/inventory';
 import { ProductService } from '../../services/product';
-import { InventoryTransaction } from '../../models/inventory.model';
+import { InventoryTransaction, StockBatch } from '../../models/inventory.model';
 import { Product } from '../../models/products.model';
 import { TableSkeleton, TableSkeletonColumn } from '../../ui/table-skeleton/table-skeleton';
 import { StockAdjustmentDialogComponent } from './stock-adjustment-dialog/stock-adjustment-dialog';
@@ -53,6 +53,14 @@ export class Inventory implements OnInit {
   private snackBar = inject(MatSnackBar);
 
   dataSource = new MatTableDataSource<InventoryTransaction>([]);
+  batchesDataSource = new MatTableDataSource<StockBatch>([]);
+  activeTab = signal<'movements' | 'batches'>('movements');
+  includeDepleted = false;
+  batchesTotalCount = 0;
+  batchesPageIndex = 1;
+  batchesPageSize = 20;
+  batchesLoading = signal(false);
+  batchDisplayedColumns = ['batchNumber', 'productName', 'sourceType', 'receivedAt', 'initialQuantity', 'remainingQuantity', 'unitCost', 'remainingValue'];
   products = signal<Product[]>([]);
   
   productSearch = signal('');
@@ -84,7 +92,7 @@ export class Inventory implements OnInit {
   totalCount = 0;
   pageSizeOptions = [10, 20, 50, 100];
 
-  displayedColumns = ['createdAt', 'productName', 'sku', 'type', 'quantity', 'previousQuantity', 'newQuantity', 'notes'];
+  displayedColumns = ['createdAt', 'productName', 'sku', 'type', 'quantity', 'unitCost', 'batchNumber', 'previousQuantity', 'newQuantity', 'notes'];
   
   cardFields = computed<DataViewCardField[]>(() => [
     { key: 'productName', type: 'text', valueFn: (t) => t.variantName ? `${t.productName} (${t.variantName})` : t.productName },
@@ -112,6 +120,48 @@ export class Inventory implements OnInit {
       next: (list) => this.products.set(list),
     });
     this.load();
+  }
+
+  switchTab(tab: 'movements' | 'batches'): void {
+    this.activeTab.set(tab);
+    if (tab === 'batches') {
+      this.loadBatches();
+    } else {
+      this.load();
+    }
+  }
+
+  loadBatches(): void {
+    this.batchesLoading.set(true);
+    this.error.set(null);
+    this.inventoryApi
+      .getBatches({
+        pageIndex: this.batchesPageIndex,
+        pageSize: this.batchesPageSize,
+        searchTerm: this.search || undefined,
+        productId: this.productId || undefined,
+        productVariantId: this.productVariantId || undefined,
+        includeDepleted: this.includeDepleted,
+      })
+      .subscribe({
+        next: (res) => {
+          this.batchesDataSource.data = res.items || [];
+          this.batchesTotalCount = res.totalCount || 0;
+          this.batchesLoading.set(false);
+        },
+        error: (err) => {
+          this.error.set(
+            typeof err?.error === 'string' ? err.error : err?.error?.detail || err?.message || 'Failed to load stock batches'
+          );
+          this.batchesLoading.set(false);
+        },
+      });
+  }
+
+  onBatchesPageChange(event: PageEvent): void {
+    this.batchesPageIndex = event.pageIndex + 1;
+    this.batchesPageSize = event.pageSize;
+    this.loadBatches();
   }
 
   load(): void {
@@ -145,8 +195,13 @@ export class Inventory implements OnInit {
   }
 
   applyFilters(): void {
-    this.pageIndex = 1;
-    this.load();
+    if (this.activeTab() === 'batches') {
+      this.batchesPageIndex = 1;
+      this.loadBatches();
+    } else {
+      this.pageIndex = 1;
+      this.load();
+    }
   }
 
   onDateRangeChange(preset: string): void {
@@ -269,11 +324,17 @@ export class Inventory implements OnInit {
     this.productId = '';
     this.productVariantId = '';
     this.type = '';
+    this.includeDepleted = false;
     this.selectedDateRange.set('');
     this.startDate.set('');
     this.endDate.set('');
     this.pageIndex = 1;
-    this.load();
+    this.batchesPageIndex = 1;
+    if (this.activeTab() === 'batches') {
+      this.loadBatches();
+    } else {
+      this.load();
+    }
   }
 
   onPageChange(event: PageEvent): void {
@@ -293,7 +354,11 @@ export class Inventory implements OnInit {
         if (!ok) return;
         this.snackBar.open('Stock adjustment saved.', 'Close', { duration: 3000 });
         this.productApi.getCatalog().subscribe({ next: (list) => this.products.set(list) });
-        this.load();
+        if (this.activeTab() === 'batches') {
+          this.loadBatches();
+        } else {
+          this.load();
+        }
       });
   }
 

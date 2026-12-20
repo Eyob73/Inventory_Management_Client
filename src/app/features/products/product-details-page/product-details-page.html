@@ -28,6 +28,9 @@
     [supplierName]="supplierName()"
     [showCost]="showCost()"
     [canEdit]="canEdit()"
+    [batchSummary]="batchSummary()"
+    [includeDepletedBatches]="includeDepletedBatches()"
+    (toggleDepletedBatches)="onToggleDepletedBatches($event)"
     (toggleVariantStatus)="onToggleVariantStatus($event)"
     (deleteVariant)="onDeleteVariant($event)" />
   }

@@ -162,6 +162,14 @@
                   <mat-label>{{ t('purchases.form.unitCost') }}</mat-label>
                   <span matTextPrefix class="input-currency-prefix">ETB&nbsp;</span>
                   <input matInput type="number" min="0" step="0.01" formControlName="unitCost" />
+                  @if (line.get('productId')?.value) {
+                    <mat-hint>
+                      Default: {{ defaultLineCost(i) | number: '1.2-2' }} ETB
+                      @if (isCustomCost(i)) {
+                        · <span style="color: var(--primary); cursor: pointer; text-decoration: underline;" (click)="resetLineCostToDefault(i)">Reset</span>
+                      }
+                    </mat-hint>
+                  }
                 </mat-form-field>
 
                 <mat-form-field appearance="outline" class="form-field-full line-field--total" subscriptSizing="dynamic">

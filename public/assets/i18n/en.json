@@ -398,7 +398,7 @@
       "purchaseDate": "Purchase date",
       "notesOptional": "Optional",
       "lineItems": "Line items",
-      "unitCostHint": "Unit cost is taken from each product’s catalog cost.",
+      "unitCostHint": "Unit cost defaults to each product’s default cost. Override any line to record an individual batch cost.",
       "addLine": "Add line",
       "productReq": "Select a product.",
       "qtyReq": "Enter a quantity of 1 or more.",

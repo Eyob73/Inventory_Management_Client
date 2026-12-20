@@ -10,12 +10,26 @@ export interface SaleItem {
   sku: string;
   variantAttributes?: VariantAttributeValueSelection[];
   quantity: number;
+  returnedQuantity?: number;
   unitPrice: number;
   discountAmount: number;
   subtotal: number;
   totalPrice: number;
+  unitCost?: number | null;
+  totalCost?: number | null;
+  returnedTotalCost?: number | null;
   isBottleExchange?: boolean;
   bottleDepositAmount?: number;
+}
+
+export interface SaleReturnLine {
+  saleItemId: string;
+  quantity: number;
+}
+
+export interface SaleReturnRequest {
+  notes?: string;
+  items: SaleReturnLine[];
 }
 
 export interface CreateSaleItemRequest {
@@ -42,6 +56,7 @@ export interface Sale {
   totalBottleDeposit?: number;
   additionalBottleDeposit?: number;
   totalAmount: number;
+  returnedAmount?: number;
   paymentMethod: 'Cash' | 'Card' | 'Mobile Payment' | 'Mobile Banking' | 'Telebirr' | string;
   bankName?: string | null;
   paymentProvider?: string | null;

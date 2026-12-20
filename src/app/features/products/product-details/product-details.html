@@ -64,9 +64,19 @@
           </div>
           @if (showCost()) {
           <div class="pd-dl__row">
-            <dt>{{ t('products.details.costPrice') }}</dt>
+            <dt>Default Cost Price</dt>
             <dd>{{ product().cost != null ? (product().cost | number:'1.2-2') + ' ETB' : '—' }}</dd>
           </div>
+          @if (batchSummary(); as bs) {
+          <div class="pd-dl__row">
+            <dt>Avg Stock Cost (FIFO Layers)</dt>
+            <dd>{{ bs.averageUnitCost | number:'1.2-2' }} ETB</dd>
+          </div>
+          <div class="pd-dl__row">
+            <dt>Inventory Valuation</dt>
+            <dd class="pd-dl__strong">{{ bs.totalValue | number:'1.2-2' }} ETB</dd>
+          </div>
+          }
           }
           <div class="pd-dl__row">
             <dt>{{ t('products.details.variantsSummary') }}</dt>
@@ -249,6 +259,73 @@
                       </div>
                     </td>
                   }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+    }
+    @if (showCost() && batchSummary(); as bs) {
+    <section class="pd-card pd-variants-section">
+      <div class="pd-variants-header">
+        <div>
+          <h3 class="pd-card__title">Stock Cost Batches ({{ bs.batches.length }})</h3>
+          <p class="pv-sub" style="margin: 0.25rem 0 0;">
+            Each stock entry preserves its own purchase unit cost. Sales consume oldest batches first (FIFO).
+          </p>
+        </div>
+        <div class="pd-variants-controls">
+          <button mat-stroked-button type="button" (click)="toggleDepletedBatches.emit(!includeDepletedBatches())">
+            {{ includeDepletedBatches() ? 'Hide Depleted' : 'Show Depleted' }}
+          </button>
+        </div>
+      </div>
+
+      @if (bs.batches.length === 0) {
+        <div class="pd-variants-empty">
+          No stock cost batches recorded yet. Complete a purchase or add positive stock adjustment to create a batch.
+        </div>
+      } @else {
+        <div class="pd-variants-table-wrap">
+          <table class="pd-variants-table">
+            <thead>
+              <tr>
+                <th>Batch #</th>
+                @if (product().hasVariants) {
+                  <th>Variant</th>
+                }
+                <th>Source</th>
+                <th>Received</th>
+                <th>Initial Qty</th>
+                <th>Remaining</th>
+                <th>Unit Cost</th>
+                <th>Remaining Value</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (b of bs.batches; track b.id) {
+                <tr [class.is-inactive]="b.remainingQuantity === 0">
+                  <td><code class="sku-tag">{{ b.batchNumber }}</code></td>
+                  @if (product().hasVariants) {
+                    <td>{{ b.variantName || '—' }}</td>
+                  }
+                  <td>
+                    <span>{{ b.sourceType }}</span>
+                    @if (b.purchaseNumber) {
+                      <div class="pv-sub">{{ b.purchaseNumber }}</div>
+                    }
+                  </td>
+                  <td>{{ b.receivedAt | date:'mediumDate' }}</td>
+                  <td>{{ b.initialQuantity }}</td>
+                  <td>
+                    <span class="status-badge" [ngClass]="b.remainingQuantity > 0 ? 'status--in' : 'status--out'">
+                      {{ b.remainingQuantity }}
+                    </span>
+                  </td>
+                  <td class="pd-dl__strong">{{ b.unitCost | number:'1.2-2' }} ETB</td>
+                  <td>{{ b.remainingValue | number:'1.2-2' }} ETB</td>
                 </tr>
               }
             </tbody>

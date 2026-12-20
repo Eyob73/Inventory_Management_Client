@@ -165,9 +165,35 @@ export class PurchaseFormComponent implements OnInit {
     const product = this.findProduct(productId);
     const variant = product?.variants?.find((v) => v.id === variantId);
     if (variant) {
-      const defaultCost = variant.purchasePrice > 0 ? variant.purchasePrice : variant.cost;
+      const defaultCost = variant.cost > 0 ? variant.cost : (variant.purchasePrice || product?.cost || 0);
       line.get('unitCost')?.setValue(defaultCost);
     }
+  }
+
+  defaultLineCost(index: number): number {
+    const line = this.items.at(index);
+    const product = this.findProduct(line.get('productId')?.value);
+    if (!product) return 0;
+    const variantId = line.get('productVariantId')?.value;
+    if (variantId) {
+      const variant = product.variants?.find((v) => v.id === variantId);
+      if (variant) {
+        return variant.cost > 0 ? variant.cost : (variant.purchasePrice || product.cost || 0);
+      }
+    }
+    return Number(product.cost) || 0;
+  }
+
+  isCustomCost(index: number): boolean {
+    const raw = this.items.at(index).get('unitCost')?.value;
+    if (raw === null || raw === undefined || raw === '') return false;
+    const pid = this.items.at(index).get('productId')?.value;
+    if (!pid) return false;
+    return Math.abs(Number(raw) - this.defaultLineCost(index)) > 0.001;
+  }
+
+  resetLineCostToDefault(index: number): void {
+    this.items.at(index).get('unitCost')?.setValue(this.defaultLineCost(index));
   }
 
   lineCost(index: number): number {
@@ -175,8 +201,7 @@ export class PurchaseFormComponent implements OnInit {
     if (raw !== null && raw !== undefined && raw !== '') {
       return Number(raw) || 0;
     }
-    const productId = this.items.at(index).get('productId')?.value;
-    return Number(this.findProduct(productId)?.cost) || 0;
+    return this.defaultLineCost(index);
   }
 
   lineQuantity(index: number): number {
@@ -249,11 +274,11 @@ export class PurchaseFormComponent implements OnInit {
       supplierId: value.supplierId || null,
       purchaseDate: new Date(value.purchaseDate).toISOString(),
       notes: value.notes?.trim() || undefined,
-      items: value.items.map((line: { productId: string; productVariantId?: string; quantity: number; unitCost?: number | null }) => ({
+      items: value.items.map((line: { productId: string; productVariantId?: string; quantity: number; unitCost?: number | string | null }) => ({
         productId: line.productId,
         productVariantId: line.productVariantId ? line.productVariantId : null,
         quantity: Number(line.quantity),
-        unitCost: line.unitCost !== null && line.unitCost !== undefined ? Number(line.unitCost) : null,
+        unitCost: line.unitCost !== null && line.unitCost !== undefined && line.unitCost !== '' ? Number(line.unitCost) : null,
       })),
     };
 

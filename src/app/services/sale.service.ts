@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { Sale, CreateSaleRequest, SaleFilter, PagedSaleResponse } from '../models/sale.model';
+import { Sale, CreateSaleRequest, SaleFilter, PagedSaleResponse, SaleReturnRequest } from '../models/sale.model';
 import { environment } from '../../environments/environment';
 
 @Injectable({
@@ -47,6 +47,10 @@ export class SaleService {
 
   getSaleById(id: string): Observable<Sale> {
     return this.http.get<Sale>(`${this.baseUrl}/${id}`);
+  }
+
+  returnItems(id: string, request: SaleReturnRequest): Observable<Sale> {
+    return this.http.post<Sale>(`${this.baseUrl}/${id}/return`, request);
   }
 
   cancelSale(id: string): Observable<void> {

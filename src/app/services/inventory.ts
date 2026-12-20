@@ -6,7 +6,10 @@ import {
   CreateStockAdjustmentDto,
   InventoryTransactionFilter,
   PagedInventoryTransactions,
+  PagedStockBatches,
   ProductStock,
+  ProductStockBatchesSummary,
+  StockBatchFilter,
 } from '../models/inventory.model';
 
 @Injectable({
@@ -30,6 +33,31 @@ export class InventoryApiService {
     if (filter.searchTerm) params = params.set('searchTerm', filter.searchTerm);
 
     return this.http.get<PagedInventoryTransactions>(`${this.baseUrl}/transactions`, { params });
+  }
+
+  getBatches(filter: StockBatchFilter): Observable<PagedStockBatches> {
+    let params = new HttpParams()
+      .set('pageIndex', String(filter.pageIndex ?? 1))
+      .set('pageSize', String(filter.pageSize ?? 20));
+
+    if (filter.productId) params = params.set('productId', filter.productId);
+    if (filter.productVariantId) params = params.set('productVariantId', filter.productVariantId);
+    if (filter.includeDepleted) params = params.set('includeDepleted', 'true');
+    if (filter.searchTerm) params = params.set('searchTerm', filter.searchTerm);
+
+    return this.http.get<PagedStockBatches>(`${this.baseUrl}/batches`, { params });
+  }
+
+  getProductBatches(
+    productId: string,
+    productVariantId?: string | null,
+    includeDepleted = false
+  ): Observable<ProductStockBatchesSummary> {
+    let params = new HttpParams();
+    if (productVariantId) params = params.set('productVariantId', productVariantId);
+    if (includeDepleted) params = params.set('includeDepleted', 'true');
+
+    return this.http.get<ProductStockBatchesSummary>(`${this.baseUrl}/products/${productId}/batches`, { params });
   }
 
   getProductStock(productId: string): Observable<ProductStock> {
