@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
@@ -65,6 +65,9 @@ export class InventoryApiService {
   }
 
   adjust(dto: CreateStockAdjustmentDto): Observable<ProductStock> {
-    return this.http.post<ProductStock>(`${this.baseUrl}/adjustments`, dto);
+    const headers = dto.idempotencyKey
+      ? new HttpHeaders({ 'Idempotency-Key': dto.idempotencyKey })
+      : undefined;
+    return this.http.post<ProductStock>(`${this.baseUrl}/adjustments`, dto, { headers });
   }
 }

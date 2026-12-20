@@ -12,6 +12,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { BottleTransaction } from '../../../core/services/bottle-transactions';
 import { BottleTransactionsStore } from '../../../store/bottle-transactions.store';
+import { getBottleTxBadgeClass, normalizeBottleTransactionType } from '../../../core/utils/bottle-transaction-type.util';
 import { TableSkeleton } from '../../../ui/table-skeleton/table-skeleton';
 import { DataViewComponent, DataViewCardField } from '../../../shared/components/data-view/data-view.component';
 
@@ -37,7 +38,7 @@ import { DataViewComponent, DataViewCardField } from '../../../shared/components
 })
 export class BottleTransactionsComponent implements OnInit, OnDestroy {
   store = inject(BottleTransactionsStore);
-  displayedColumns: string[] = ['createdAt', 'bottleTypeName', 'transactionType', 'customerName', 'quantity', 'depositAmount', 'createdBy', 'notes'];
+  displayedColumns: string[] = ['createdAt', 'bottleTypeName', 'transactionType', 'customerName', 'quantity', 'balances', 'depositAmount', 'createdBy', 'notes'];
 
   dataSource = new MatTableDataSource<BottleTransaction>([]);
   pageSizeOptions = [5, 10, 25, 50];
@@ -47,12 +48,32 @@ export class BottleTransactionsComponent implements OnInit, OnDestroy {
   cardFields = computed<DataViewCardField[]>(() => [
     { key: 'createdAt', label: 'Date', type: 'date' },
     { key: 'bottleTypeName', label: 'Bottle Type', type: 'text' },
-    { key: 'transactionType', label: 'Type', type: 'badge', badgeClassFn: () => 'status--active', valueFn: (t) => t.transactionType },
+    { key: 'transactionType', label: 'Type', type: 'badge', badgeClassFn: (t) => this.txBadgeClass(t.transactionType), valueFn: (t) => normalizeBottleTransactionType(t.transactionType) },
     { key: 'customerName', label: 'Customer', type: 'text', valueFn: (t) => t.customerName || '-' },
     { key: 'quantity', label: 'Quantity', type: 'text', valueFn: (t) => t.quantity > 0 ? `+${t.quantity}` : String(t.quantity) },
+    { key: 'balances', label: 'Full / Empty', type: 'text', valueFn: (t) => this.formatBalanceDelta(t) },
     { key: 'depositAmount', label: 'Deposit', type: 'currency' },
     { key: 'createdBy', label: 'User', type: 'text' }
   ]);
+
+  txBadgeClass(type: string | number): string {
+    return getBottleTxBadgeClass(type);
+  }
+
+  txTypeKey(type: string | number): string {
+    return normalizeBottleTransactionType(type);
+  }
+
+  formatBalanceDelta(tx: BottleTransaction): string {
+    const full = tx.previousFullBottles != null && tx.newFullBottles != null
+      ? `F: ${tx.previousFullBottles}→${tx.newFullBottles}`
+      : null;
+    const empty = tx.previousEmptyBottles != null && tx.newEmptyBottles != null
+      ? `E: ${tx.previousEmptyBottles}→${tx.newEmptyBottles}`
+      : null;
+    if (!full && !empty) return '-';
+    return [full, empty].filter(Boolean).join(' · ');
+  }
 
   constructor() {
     effect(() => {

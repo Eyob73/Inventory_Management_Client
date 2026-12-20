@@ -50,6 +50,7 @@ export interface CreateStockAdjustmentDto {
   stockBatchId?: string | null;
   batchNumber?: string | null;
   notes?: string;
+  idempotencyKey?: string;
 }
 
 export interface StockBatch {
@@ -136,6 +137,11 @@ export interface ProductStock {
   defaultCost?: number;
   averageUnitCost?: number;
   inventoryValue?: number;
+  isReturnable?: boolean;
+  bottleTypeId?: string | null;
+  bottleTypeName?: string | null;
+  fullBottles?: number | null;
+  emptyBottles?: number | null;
   variants?: VariantStockItem[];
   openBatches?: StockBatch[];
   recentTransactions: InventoryTransaction[];

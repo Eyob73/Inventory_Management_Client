@@ -3,7 +3,8 @@ import { signalStore, withComputed, withMethods, patchState, withState } from '@
 import { withEntities, setAllEntities } from '@ngrx/signals/entities';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { pipe, tap, catchError, EMPTY, exhaustMap, switchMap } from 'rxjs';
-import { CustomerBottlesService, CustomerBottleBalance, PagedCustomerBottleResponse } from '../core/services/customer-bottles';
+import { CustomerBottlesService, CustomerBottleBalance } from '../core/services/customer-bottles';
+import { extractApiErrorMessage } from '../core/utils/bottle-transaction-type.util';
 
 export const CustomerBottlesStore = signalStore(
   { providedIn: 'root' },
@@ -29,9 +30,9 @@ export const CustomerBottlesStore = signalStore(
           const query = params || {};
           const reqPageIndex = query.pageIndex ?? store.pageIndex();
           const reqPageSize = query.pageSize ?? store.pageSize();
-          const search = query.search ?? store.search();
-          const bottleTypeId = query.bottleTypeId !== undefined ? query.bottleTypeId : store.bottleTypeId();
-          const hasBalance = query.hasBalance !== undefined ? query.hasBalance : store.hasBalance();
+          const search = 'search' in query ? (query.search ?? '') : store.search();
+          const bottleTypeId = 'bottleTypeId' in query ? query.bottleTypeId : store.bottleTypeId();
+          const hasBalance = 'hasBalance' in query ? query.hasBalance : store.hasBalance();
           
           return api.getPagedBalances(reqPageIndex, reqPageSize, search, bottleTypeId, hasBalance).pipe(
             tap((res) => {
@@ -46,14 +47,14 @@ export const CustomerBottlesStore = signalStore(
               });
             }),
             catchError((err) => {
-              patchState(store, { isLoading: false, error: err.message || 'Failed to load customer bottles' });
+              patchState(store, { isLoading: false, error: extractApiErrorMessage(err, 'Failed to load customer bottles') });
               return EMPTY;
             })
           );
         })
       )
     ),
-    returnBottles: rxMethod<{ customerId: string | null; bottleTypeId: string; quantity: number; refundAmount: number }>(
+    returnBottles: rxMethod<{ customerId: string | null; bottleTypeId: string; quantity: number; refundAmount: number; idempotencyKey?: string }>(
       pipe(
         tap(() => patchState(store, { isLoading: true, error: null })),
         exhaustMap((payload) =>
@@ -65,7 +66,7 @@ export const CustomerBottlesStore = signalStore(
                }))
             )),
             catchError((err) => {
-              patchState(store, { isLoading: false, error: err.message || 'Failed to return bottles' });
+              patchState(store, { isLoading: false, error: extractApiErrorMessage(err, 'Failed to return bottles') });
               return EMPTY;
             })
           )

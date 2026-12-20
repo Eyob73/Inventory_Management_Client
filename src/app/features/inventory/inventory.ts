@@ -16,6 +16,10 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { InventoryApiService } from '../../services/inventory';
 import { ProductService } from '../../services/product';
+import { TenantApiService } from '../../services/tenant';
+import { BottleInventoryStore } from '../../store/bottle-inventory.store';
+import { BottleDashboardStore } from '../../store/bottle-dashboard.store';
+import { BottleTransactionsStore } from '../../store/bottle-transactions.store';
 import { InventoryTransaction, StockBatch } from '../../models/inventory.model';
 import { Product } from '../../models/products.model';
 import { TableSkeleton, TableSkeletonColumn } from '../../ui/table-skeleton/table-skeleton';
@@ -49,6 +53,10 @@ import { DataViewComponent, DataViewCardField } from '../../shared/components/da
 export class Inventory implements OnInit {
   private inventoryApi = inject(InventoryApiService);
   private productApi = inject(ProductService);
+  private tenantService = inject(TenantApiService);
+  private bottleInventoryStore = inject(BottleInventoryStore);
+  private bottleDashboardStore = inject(BottleDashboardStore);
+  private bottleTransactionsStore = inject(BottleTransactionsStore);
   private dialog = inject(MatDialog);
   private snackBar = inject(MatSnackBar);
 
@@ -354,6 +362,11 @@ export class Inventory implements OnInit {
         if (!ok) return;
         this.snackBar.open('Stock adjustment saved.', 'Close', { duration: 3000 });
         this.productApi.getCatalog().subscribe({ next: (list) => this.products.set(list) });
+        if (this.tenantService.isBottleManagementEnabled()) {
+          this.bottleInventoryStore.loadInventory();
+          this.bottleDashboardStore.loadDashboardStats();
+          this.bottleTransactionsStore.loadTransactions();
+        }
         if (this.activeTab() === 'batches') {
           this.loadBatches();
         } else {

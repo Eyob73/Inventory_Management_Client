@@ -3,7 +3,8 @@ import { signalStore, withComputed, withMethods, patchState, withState } from '@
 import { withEntities, setAllEntities } from '@ngrx/signals/entities';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { pipe, tap, catchError, EMPTY, exhaustMap, switchMap } from 'rxjs';
-import { BottleInventoryService, BottleInventory, AdjustBottleInventoryRequest, PagedBottleInventoryResponse } from '../core/services/bottle-inventory';
+import { BottleInventoryService, BottleInventory, AdjustBottleInventoryRequest } from '../core/services/bottle-inventory';
+import { extractApiErrorMessage } from '../core/utils/bottle-transaction-type.util';
 
 export const BottleInventoryStore = signalStore(
   { providedIn: 'root' },
@@ -27,7 +28,7 @@ export const BottleInventoryStore = signalStore(
           const query = params || {};
           const reqPageIndex = query.pageIndex ?? store.pageIndex();
           const reqPageSize = query.pageSize ?? store.pageSize();
-          const search = query.search ?? store.search();
+          const search = 'search' in query ? (query.search ?? '') : store.search();
           
           return api.getPagedInventory(reqPageIndex, reqPageSize, search).pipe(
             tap((res) => {
@@ -40,7 +41,7 @@ export const BottleInventoryStore = signalStore(
               });
             }),
             catchError((err) => {
-              patchState(store, { isLoading: false, error: err.message || 'Failed to load bottle inventory' });
+              patchState(store, { isLoading: false, error: extractApiErrorMessage(err, 'Failed to load bottle inventory') });
               return EMPTY;
             })
           );
@@ -59,7 +60,7 @@ export const BottleInventoryStore = signalStore(
                }))
             )),
             catchError((err) => {
-              patchState(store, { isLoading: false, error: err.message || 'Failed to adjust bottle inventory' });
+              patchState(store, { isLoading: false, error: extractApiErrorMessage(err, 'Failed to adjust bottle inventory') });
               return EMPTY;
             })
           )

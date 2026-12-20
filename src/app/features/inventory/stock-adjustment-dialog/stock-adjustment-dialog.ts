@@ -10,9 +10,11 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Product, ProductVariant } from '../../../models/products.model';
-import { StockBatch } from '../../../models/inventory.model';
+import { ProductStock, StockBatch } from '../../../models/inventory.model';
 import { InventoryApiService } from '../../../services/inventory';
 import { ProductService } from '../../../services/product';
+import { TenantApiService } from '../../../services/tenant';
+import { createIdempotencyKey } from '../../../core/utils/bottle-transaction-type.util';
 
 export interface StockAdjustmentDialogData {
   products: Product[];
@@ -42,9 +44,13 @@ export class StockAdjustmentDialogComponent {
   private dialogRef = inject(MatDialogRef<StockAdjustmentDialogComponent>);
   private inventoryApi = inject(InventoryApiService);
   private productApi = inject(ProductService);
+  private tenantService = inject(TenantApiService);
+  private idempotencyKey = createIdempotencyKey('sadj');
 
   isSubmitting = signal(false);
   errorMessage = signal<string | null>(null);
+  bottleStock = signal<ProductStock | null>(null);
+  isBottleManagementEnabled = this.tenantService.isBottleManagementEnabled;
   form;
 
   productSearch = signal('');
@@ -64,6 +70,22 @@ export class StockAdjustmentDialogComponent {
 
   isStockIn = computed(() => this.quantityValue() > 0);
   isStockOut = computed(() => this.quantityValue() < 0);
+
+  bottlePreview = computed(() => {
+    const info = this.bottleStock();
+    if (!this.isBottleManagementEnabled() || !info?.isReturnable || !info?.bottleTypeId) return null;
+    const full = info.fullBottles ?? 0;
+    const empty = info.emptyBottles ?? 0;
+    const delta = this.quantityValue();
+    return {
+      name: info.bottleTypeName || 'Returnable Bottle',
+      currentFull: full,
+      currentEmpty: empty,
+      nextFull: delta > 0 ? full + delta : full - Math.abs(delta),
+      nextEmpty: delta < 0 ? empty + Math.abs(delta) : empty,
+      delta
+    };
+  });
 
   defaultUnitCost = computed(() => {
     const prod = this.selectedProduct();
@@ -115,8 +137,16 @@ export class StockAdjustmentDialogComponent {
   onProductSelected(productId: string, presetVariantId?: string): void {
     const prod = this.data.products.find((p) => p.id === productId) ?? null;
     this.selectedProduct.set(prod);
+    this.bottleStock.set(null);
     const variantCtrl = this.form.get('productVariantId');
     this.form.get('stockBatchId')?.setValue('');
+
+    if (this.isBottleManagementEnabled() && prod?.isReturnable) {
+      this.inventoryApi.getProductStock(productId).subscribe({
+        next: (stock) => this.bottleStock.set(stock),
+        error: () => this.bottleStock.set(null),
+      });
+    }
 
     if (prod?.hasVariants || (prod?.variants?.length ?? 0) > 0) {
       variantCtrl?.setValidators([Validators.required]);
@@ -159,6 +189,7 @@ export class StockAdjustmentDialogComponent {
   }
 
   onSubmit(): void {
+    if (this.isSubmitting()) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -179,6 +210,7 @@ export class StockAdjustmentDialogComponent {
         stockBatchId: qty < 0 && value.stockBatchId ? value.stockBatchId : undefined,
         batchNumber: qty > 0 && value.batchNumber?.trim() ? value.batchNumber.trim() : undefined,
         notes: value.notes?.trim() || undefined,
+        idempotencyKey: this.idempotencyKey,
       })
       .subscribe({
         next: () => {

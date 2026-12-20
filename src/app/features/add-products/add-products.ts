@@ -9,6 +9,7 @@ import {
   FormsModule,
 } from '@angular/forms';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { of } from 'rxjs';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -148,7 +149,7 @@ export class AddProducts implements OnInit {
   });
 
   readonly bottleTypesResource = rxResource({
-    stream: () => this.bottleTypesService.getBottleTypes(),
+    stream: () => this.isBottleManagementEnabled() ? this.bottleTypesService.getBottleTypes() : of([]),
   });
 
   productForm = this.fb.group({
@@ -247,6 +248,16 @@ export class AddProducts implements OnInit {
         });
       }
     }
+
+    this.productForm.get('isReturnable')?.valueChanges.subscribe((isReturnable) => {
+      const btCtrl = this.productForm.get('bottleTypeId');
+      if (isReturnable && this.isBottleManagementEnabled()) {
+        btCtrl?.setValidators([Validators.required]);
+      } else {
+        btCtrl?.clearValidators();
+      }
+      btCtrl?.updateValueAndValidity();
+    });
 
     this.productForm.valueChanges.subscribe(() => this.saveDraftSnapshot());
   }

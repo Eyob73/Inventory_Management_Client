@@ -3,7 +3,8 @@ import { signalStore, withComputed, withMethods, patchState, withState } from '@
 import { withEntities, setAllEntities, addEntity, updateEntity, removeEntity } from '@ngrx/signals/entities';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { pipe, tap, catchError, EMPTY, exhaustMap, switchMap } from 'rxjs';
-import { BottleTypesService, BottleType, PagedBottleTypeResponse } from '../core/services/bottle-types';
+import { BottleTypesService, BottleType } from '../core/services/bottle-types';
+import { extractApiErrorMessage } from '../core/utils/bottle-transaction-type.util';
 
 export const BottleTypesStore = signalStore(
   { providedIn: 'root' },
@@ -29,8 +30,8 @@ export const BottleTypesStore = signalStore(
           const query = params || {};
           const reqPageIndex = query.pageIndex ?? store.pageIndex();
           const reqPageSize = query.pageSize ?? store.pageSize();
-          const search = query.search ?? store.search();
-          const status = query.status !== undefined ? query.status : store.status();
+          const search = 'search' in query ? (query.search ?? '') : store.search();
+          const status = 'status' in query ? query.status : store.status();
           
           return api.getPagedBottleTypes(reqPageIndex, reqPageSize, search, status).pipe(
             tap((res) => {
@@ -44,7 +45,7 @@ export const BottleTypesStore = signalStore(
               });
             }),
             catchError((err) => {
-              patchState(store, { isLoading: false, error: err.message || 'Failed to load bottle types' });
+              patchState(store, { isLoading: false, error: extractApiErrorMessage(err, 'Failed to load bottle types') });
               return EMPTY;
             })
           );
@@ -63,7 +64,7 @@ export const BottleTypesStore = signalStore(
                }))
             )),
             catchError((err) => {
-              patchState(store, { isLoading: false, error: err.message || 'Failed to create bottle type' });
+              patchState(store, { isLoading: false, error: extractApiErrorMessage(err, 'Failed to create bottle type') });
               return EMPTY;
             })
           )
@@ -82,7 +83,7 @@ export const BottleTypesStore = signalStore(
                }))
             )),
             catchError((err) => {
-              patchState(store, { isLoading: false, error: err.message || 'Failed to update bottle type' });
+              patchState(store, { isLoading: false, error: extractApiErrorMessage(err, 'Failed to update bottle type') });
               return EMPTY;
             })
           )
@@ -108,7 +109,7 @@ export const BottleTypesStore = signalStore(
               );
             }),
             catchError((err) => {
-              patchState(store, { isLoading: false, error: err.message || 'Failed to delete bottle type' });
+              patchState(store, { isLoading: false, error: extractApiErrorMessage(err, 'Failed to delete bottle type') });
               return EMPTY;
             })
           )

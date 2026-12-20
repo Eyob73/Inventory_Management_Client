@@ -5,11 +5,19 @@ import { environment } from '../../../environments/environment';
 
 export interface BottleTransaction {
   id: string;
+  bottleTypeId?: string;
   bottleTypeName: string;
+  customerId?: string | null;
   customerName: string | null;
   transactionType: string;
   quantity: number;
+  previousFullBottles?: number | null;
+  newFullBottles?: number | null;
+  previousEmptyBottles?: number | null;
+  newEmptyBottles?: number | null;
   depositAmount: number;
+  referenceType?: string | null;
+  referenceId?: string | null;
   notes: string;
   createdAt: Date;
   createdBy: string;

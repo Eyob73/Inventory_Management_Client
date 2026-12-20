@@ -5,6 +5,7 @@ import { CommonModule } from '@angular/common';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTableModule, MatTableDataSource } from '@angular/material/table';
 import { MatPaginatorModule, MatPaginator } from '@angular/material/paginator';
 import { FormsModule } from '@angular/forms';
@@ -17,6 +18,9 @@ import { CustomerBottleDetailsDialogComponent } from './customer-bottle-details-
 import { CustomerBottleBalance } from '../../../core/services/customer-bottles';
 import { CustomerBottlesStore } from '../../../store/customer-bottles.store';
 import { BottleTypesStore } from '../../../store/bottle-types.store';
+import { BottleInventoryStore } from '../../../store/bottle-inventory.store';
+import { BottleDashboardStore } from '../../../store/bottle-dashboard.store';
+import { BottleTransactionsStore } from '../../../store/bottle-transactions.store';
 import { TableSkeleton } from '../../../ui/table-skeleton/table-skeleton';
 import { DataViewComponent, DataViewCardField, DataViewAction } from '../../../shared/components/data-view/data-view.component';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -32,6 +36,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
     MatButtonModule, 
     MatIconModule, 
     MatTooltipModule,
+    MatSnackBarModule,
     MatPaginatorModule, 
     TableSkeleton, 
     FormsModule, 
@@ -46,6 +51,10 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 export class CustomerBottlesComponent implements OnInit, OnDestroy {
   store = inject(CustomerBottlesStore);
   bottleTypesStore = inject(BottleTypesStore);
+  private inventoryStore = inject(BottleInventoryStore);
+  private dashboardStore = inject(BottleDashboardStore);
+  private transactionsStore = inject(BottleTransactionsStore);
+  private snackBar = inject(MatSnackBar);
   transloco = inject(TranslocoService, { optional: true });
   private currentLang = this.transloco
     ? toSignal(this.transloco.langChanges$, { initialValue: this.transloco.getActiveLang() })
@@ -72,7 +81,7 @@ export class CustomerBottlesComponent implements OnInit, OnDestroy {
     this.currentLang();
     return [
       { id: 'view', icon: 'visibility', label: this.transloco?.translate('bottles.viewDetails') || 'View Details' },
-      { id: 'return', icon: 'keyboard_return', label: this.transloco?.translate('bottles.return') || 'Return', visibleFn: (t: any) => t.balance > 0, hideFn: (t: any) => t.balance === 0 } as any
+      { id: 'return', icon: 'keyboard_return', label: this.transloco?.translate('bottles.return') || 'Return', visibleFn: (t: any) => t.balance > 0 }
     ];
   });
 
@@ -124,22 +133,25 @@ export class CustomerBottlesComponent implements OnInit, OnDestroy {
 
   openReturnDialog(element: CustomerBottleBalance): void {
     const dialogRef = this.dialog.open(ReturnBottleDialogComponent, {
-      width: '400px',
+      width: '420px',
+      disableClose: true,
       data: {
+        customerId: element.customerId,
         customerName: element.customerName,
+        bottleTypeId: element.bottleTypeId,
         bottleTypeName: element.bottleTypeName,
-        maxQuantity: element.balance
+        maxQuantity: element.balance,
+        maxDeposit: element.totalDeposit
       }
     });
 
-    dialogRef.afterClosed().subscribe(result => {
-      if (result) {
-        this.store.returnBottles({
-          customerId: element.customerId,
-          bottleTypeId: element.bottleTypeId,
-          quantity: result.quantity,
-          refundAmount: result.refundAmount
-        });
+    dialogRef.afterClosed().subscribe(saved => {
+      if (saved) {
+        this.store.loadBalances();
+        this.inventoryStore.loadInventory();
+        this.dashboardStore.loadDashboardStats();
+        this.transactionsStore.loadTransactions();
+        this.snackBar.open('Bottle return recorded.', 'Close', { duration: 3000 });
       }
     });
   }
