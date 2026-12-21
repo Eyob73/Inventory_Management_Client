@@ -47,15 +47,22 @@ import { ConfirmDialogService } from '../../../../ui/confirm-dialog/confirm-dial
               <p class="exp-muted" style="margin:10px 0;">{{ pm.description || 'No description' }}</p>
               <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;">
                 <span class="status-badge" [class.status--in]="pm.isActive" [class.status--inactive]="!pm.isActive">{{ pm.isActive ? 'Active' : 'Inactive' }}</span>
+                @if (pm.isSystemDefault) {
+                  <span class="status-badge status--active">Shared Default</span>
+                }
                 @if (pm.requiresReference) {
                   <span class="status-badge status--active">Ref recommended</span>
                 }
                 <span class="exp-muted" style="align-self:center;">{{ pm.expenseCount }} txn</span>
               </div>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <button type="button" class="btn btn--outline btn--sm" (click)="openEdit(pm)">Edit</button>
-                <button type="button" class="btn btn--ghost btn--sm" (click)="toggle(pm)">{{ pm.isActive ? 'Deactivate' : 'Activate' }}</button>
-                <button type="button" class="btn btn--ghost btn--sm" style="color:var(--rose);" (click)="remove(pm)">Delete</button>
+                @if (!pm.isSystemDefault) {
+                  <button type="button" class="btn btn--outline btn--sm" (click)="openEdit(pm)">Edit</button>
+                  <button type="button" class="btn btn--ghost btn--sm" (click)="toggle(pm)">{{ pm.isActive ? 'Deactivate' : 'Activate' }}</button>
+                  <button type="button" class="btn btn--ghost btn--sm" style="color:var(--rose);" (click)="remove(pm)">Delete</button>
+                } @else {
+                  <span class="exp-muted">Read-only shared default</span>
+                }
               </div>
             </div>
           }

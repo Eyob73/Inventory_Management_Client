@@ -1,8 +1,9 @@
-import { computed, inject } from '@angular/core';
-import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
+import { computed, effect, inject } from '@angular/core';
+import { patchState, signalStore, withComputed, withHooks, withMethods, withState } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { catchError, of, pipe, switchMap, tap } from 'rxjs';
 import { ExpenseApiService } from '../services/expense-api.service';
+import { AuthStore } from '../../../store/auth.store';
 import {
   ExpenseCategory,
   ExpensePaymentMethod,
@@ -100,6 +101,21 @@ export const ExpenseStore = signalStore(
     setPaymentMethods(paymentMethods: ExpensePaymentMethod[]) {
       patchState(store, { paymentMethods });
     },
-  }))
+    reset() {
+      patchState(store, initialState);
+    },
+  })),
+  withHooks({
+    onInit(store, authStore = inject(AuthStore)) {
+      let lastUserId: string | null | undefined = undefined;
+      effect(() => {
+        const currentUserId = authStore.user()?.id ?? null;
+        if (lastUserId !== undefined && currentUserId !== lastUserId) {
+          store.reset();
+        }
+        lastUserId = currentUserId;
+      });
+    },
+  })
 );
 
