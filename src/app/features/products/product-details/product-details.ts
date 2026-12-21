@@ -1,4 +1,4 @@
-import { Component, input, output, computed, signal, inject } from '@angular/core';
+import { Component, input, output, computed, signal, linkedSignal, inject } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -49,8 +49,21 @@ export class ProductDetails {
   readonly deleteVariant = output<ProductVariant>();
   readonly toggleDepletedBatches = output<boolean>();
 
+  private readonly batchPageSize = 5;
+
   readonly variantSearch = signal('');
   readonly variantStatusFilter = signal<'all' | 'active' | 'inactive' | 'low'>('all');
+  readonly visibleBatchCount = linkedSignal(() => {
+    this.product().id;
+    this.includeDepletedBatches();
+    return this.batchPageSize;
+  });
+  readonly visibleBatches = computed(() =>
+    (this.batchSummary()?.batches ?? []).slice(0, this.visibleBatchCount()),
+  );
+  readonly hasMoreBatches = computed(
+    () => (this.batchSummary()?.batches.length ?? 0) > this.visibleBatches().length,
+  );
 
   readonly stockStatus = computed(() => getStockStatus(this.product().quantityInStock ?? 0));
   readonly imageUrl = computed(() => {
@@ -93,6 +106,10 @@ export class ProductDetails {
       return { label: 'Low stock', class: 'status--low' };
     }
     return { label: 'In stock', class: 'status--in' };
+  }
+
+  showMoreBatches(): void {
+    this.visibleBatchCount.update((count) => count + this.batchPageSize);
   }
 
   toggleFullscreen() {
