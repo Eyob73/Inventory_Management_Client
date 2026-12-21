@@ -52,6 +52,21 @@ const ALL_NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
+    label: 'Expense Tracker',
+    roles: ['Admin', 'Manager', 'Sales'],
+    items: [
+      { label: 'Expense Dashboard', path: '/expenses/dashboard', icon: 'insights', roles: ['Admin', 'Manager', 'Sales'], description: 'Real-time expense summaries and trends', keywords: ['expense', 'spending', 'cost', 'dashboard'] },
+      { label: 'All Expenses', path: '/expenses/list', icon: 'receipt_long', roles: ['Admin', 'Manager', 'Sales'], description: 'View, search, and manage expenses', keywords: ['expense', 'bills', 'payments', 'receipts'] },
+      { label: 'Add Expense', path: '/expenses/new', icon: 'add_circle_outline', roles: ['Admin', 'Manager', 'Sales'], description: 'Record a new independent expense', keywords: ['new expense', 'record', 'bill'] },
+      { label: 'Expense Categories', path: '/expenses/categories', icon: 'category', roles: ['Admin', 'Manager'], description: 'Manage expense categories and icons', keywords: ['expense', 'category'] },
+      { label: 'Payment Methods', path: '/expenses/payment-methods', icon: 'account_balance_wallet', roles: ['Admin', 'Manager'], description: 'Configure expense payment methods', keywords: ['cash', 'telebirr', 'cbe', 'bank', 'card'] },
+      { label: 'Recurring Expenses', path: '/expenses/recurring', icon: 'autorenew', roles: ['Admin', 'Manager'], description: 'Automated recurring expense rules', keywords: ['rent', 'subscription', 'recurring', 'salaries'] },
+      { label: 'Expense Budgets', path: '/expenses/budgets', icon: 'savings', roles: ['Admin', 'Manager'], description: 'Track spending against budgets', keywords: ['budget', 'limit', 'alert'] },
+      { label: 'Expense Reports', path: '/expenses/reports', icon: 'analytics', roles: ['Admin', 'Manager'], description: 'Expense analytics and exports', keywords: ['expense report', 'export', 'pdf', 'csv'] },
+      { label: 'Expense Settings', path: '/expenses/settings', icon: 'tune', roles: ['Admin'], description: 'Expense thresholds and module rules', keywords: ['expense settings', 'threshold'] },
+    ],
+  },
+  {
     label: 'Analytics',
     items: [
       { label: 'Reports', path: '/reports', icon: 'bar_chart', roles: ['Admin', 'Manager'], description: 'Sales and inventory reports', keywords: ['analytics', 'charts', 'graphs', 'statistics'] },
@@ -116,6 +131,15 @@ const routeTitleMap: Record<string, string> = {
   '/system-admin/users': 'System Users',
   '/system-admin/activity': 'System Activity',
   '/system-admin/settings': 'System Settings',
+  '/expenses/dashboard': 'Expense Dashboard',
+  '/expenses/list': 'All Expenses',
+  '/expenses/new': 'Add Expense',
+  '/expenses/categories': 'Expense Categories',
+  '/expenses/payment-methods': 'Expense Payment Methods',
+  '/expenses/recurring': 'Recurring Expenses',
+  '/expenses/budgets': 'Expense Budgets',
+  '/expenses/reports': 'Expense Reports',
+  '/expenses/settings': 'Expense Settings',
 };
 
 @Injectable({ providedIn: 'root' })
@@ -178,6 +202,8 @@ export class NavigationService {
     if (path === '/purchases/new') return 'New Purchase';
     if (/^\/purchases\/[^/]+\/edit$/.test(path)) return 'Edit Purchase';
     if (/^\/purchases\/[^/]+$/.test(path)) return 'Purchase Details';
+    if (/^\/expenses\/[^/]+\/edit$/.test(path)) return 'Edit Expense';
+    if (/^\/expenses\/[^/]+$/.test(path)) return 'Expense Details';
     if (/^\/system-admin\/companies\/new$/.test(path)) return 'Add Company';
     if (/^\/system-admin\/companies\/[^/]+\/users$/.test(path)) return 'Company Users';
     if (/^\/system-admin\/companies\/[^/]+$/.test(path)) return 'Company Details';

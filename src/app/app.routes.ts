@@ -200,6 +200,12 @@ export const routes: Routes = [
         loadChildren: () => import('./features/bottles/bottles.routes').then((m) => m.BOTTLE_ROUTES),
       },
 
+      // ── Independent Expense Tracking Module ──────────────────────
+      {
+        path: 'expenses',
+        loadChildren: () => import('./features/expenses/expenses.routes').then((m) => m.EXPENSE_ROUTES),
+      },
+
       // ── System Admin only ────────────────────────────────────────
       {
         path: 'system-admin/dashboard',
