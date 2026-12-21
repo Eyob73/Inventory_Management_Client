@@ -305,7 +305,7 @@
               </tr>
             </thead>
             <tbody>
-              @for (b of bs.batches; track b.id) {
+              @for (b of visibleBatches(); track b.id) {
                 <tr [class.is-inactive]="b.remainingQuantity === 0">
                   <td><code class="sku-tag">{{ b.batchNumber }}</code></td>
                   @if (product().hasVariants) {
@@ -331,6 +331,13 @@
             </tbody>
           </table>
         </div>
+        @if (hasMoreBatches()) {
+          <div class="pd-batches-more">
+            <button mat-stroked-button type="button" (click)="showMoreBatches()">
+              More
+            </button>
+          </div>
+        }
       }
     </section>
     }
