@@ -143,6 +143,15 @@ export class Shell implements OnInit, AfterViewInit, OnDestroy {
       'Users': 'users',
       'Settings': 'settings',
       'Payment Verification': 'paymentVerification',
+      'Expense Dashboard': 'expenseDashboard',
+      'All Expenses': 'allExpenses',
+      'Add Expense': 'addExpense',
+      'Expense Categories': 'expenseCategories',
+      'Payment Methods': 'expensePaymentMethods',
+      'Recurring Expenses': 'recurringExpenses',
+      'Expense Budgets': 'expenseBudgets',
+      'Expense Reports': 'expenseReports',
+      'Expense Settings': 'expenseSettings',
     };
     return map[label] || label.toLowerCase().replace(/ /g, '');
   }
@@ -152,6 +161,7 @@ export class Shell implements OnInit, AfterViewInit, OnDestroy {
       'Main': 'main',
       'Bottle Management': 'bottleManagement',
       'Transactions': 'transactions',
+      'Expense Tracker': 'expenseTracker',
       'Analytics': 'analytics',
       'Administration': 'administration',
       'System Admin': 'systemAdmin',
