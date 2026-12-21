@@ -42,9 +42,14 @@ import { ConfirmDialogService } from '../../../../ui/confirm-dialog/confirm-dial
                   </span>
                   <div>
                     <div style="font-weight:700; color:var(--ink);">{{ cat.name }}</div>
-                    <span class="status-badge" [class.status--in]="cat.isActive" [class.status--inactive]="!cat.isActive">
-                      {{ cat.isActive ? 'Active' : 'Inactive' }}
-                    </span>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                      <span class="status-badge" [class.status--in]="cat.isActive" [class.status--inactive]="!cat.isActive">
+                        {{ cat.isActive ? 'Active' : 'Inactive' }}
+                      </span>
+                      @if (cat.isSystemDefault) {
+                        <span class="status-badge status--active">Shared Default</span>
+                      }
+                    </div>
                   </div>
                 </div>
                 <span class="exp-mono" style="font-weight:700;">{{ cat.totalAmount | currency:store.currencyCode():'symbol':'1.0-0' }}</span>
@@ -55,9 +60,13 @@ import { ConfirmDialogService } from '../../../../ui/confirm-dialog/confirm-dial
               </div>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <a [routerLink]="['/expenses/list']" [queryParams]="{ categoryId: cat.id }" class="btn btn--outline btn--sm">View Expenses</a>
-                <button type="button" class="btn btn--ghost btn--sm" (click)="openEdit(cat)">Edit</button>
-                <button type="button" class="btn btn--ghost btn--sm" (click)="toggle(cat)">{{ cat.isActive ? 'Deactivate' : 'Activate' }}</button>
-                <button type="button" class="btn btn--ghost btn--sm" style="color:var(--rose);" (click)="remove(cat)">Delete</button>
+                @if (!cat.isSystemDefault) {
+                  <button type="button" class="btn btn--ghost btn--sm" (click)="openEdit(cat)">Edit</button>
+                  <button type="button" class="btn btn--ghost btn--sm" (click)="toggle(cat)">{{ cat.isActive ? 'Deactivate' : 'Activate' }}</button>
+                  <button type="button" class="btn btn--ghost btn--sm" style="color:var(--rose);" (click)="remove(cat)">Delete</button>
+                } @else {
+                  <span class="exp-muted" style="align-self:center;">Read-only</span>
+                }
               </div>
             </div>
           }

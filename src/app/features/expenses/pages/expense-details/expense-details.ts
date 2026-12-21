@@ -173,8 +173,13 @@ export class ExpenseDetailsComponent implements OnInit {
           error: () => {},
         });
       },
-      error: (err: Error) => {
-        this.error.set(err?.message || 'Failed to load expense.');
+      error: (err: Error & { status?: number }) => {
+        const msg = err?.status === 403
+          ? 'Access denied: this expense belongs to another user.'
+          : err?.status === 404
+            ? 'Expense not found or you do not have permission to view it.'
+            : (err?.message || 'Failed to load expense.');
+        this.error.set(msg);
         this.loading.set(false);
       },
     });
