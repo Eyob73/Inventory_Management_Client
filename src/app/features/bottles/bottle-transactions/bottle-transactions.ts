@@ -48,6 +48,7 @@ export class BottleTransactionsComponent implements OnInit, OnDestroy {
   cardFields = computed<DataViewCardField[]>(() => [
     { key: 'createdAt', label: 'Date', type: 'date' },
     { key: 'bottleTypeName', label: 'Bottle Type', type: 'text' },
+    { key: 'productName', label: 'Product', type: 'text', valueFn: (t) => t.productName || '-' },
     { key: 'transactionType', label: 'Type', type: 'badge', badgeClassFn: (t) => this.txBadgeClass(t.transactionType), valueFn: (t) => normalizeBottleTransactionType(t.transactionType) },
     { key: 'customerName', label: 'Customer', type: 'text', valueFn: (t) => t.customerName || '-' },
     { key: 'quantity', label: 'Quantity', type: 'text', valueFn: (t) => t.quantity > 0 ? `+${t.quantity}` : String(t.quantity) },

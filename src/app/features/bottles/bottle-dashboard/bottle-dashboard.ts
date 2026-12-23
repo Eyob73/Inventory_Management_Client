@@ -45,6 +45,12 @@ export class BottleDashboardComponent implements OnInit {
     return ['Admin', 'Manager'].includes(this.authStore.userRole() || '');
   }
 
+  getTotalFullAndEmpty(): number {
+    const stats = this.store.stats();
+    if (!stats) return 0;
+    return stats.totalBottles ?? ((stats.totalFullBottles ?? 0) + (stats.totalEmptyBottles ?? 0));
+  }
+
   getTxColorClass(type: string | number): string {
     const typeStr = normalizeBottleTransactionType(type);
     if (typeStr.includes('issued')) return 'tx-issued';
