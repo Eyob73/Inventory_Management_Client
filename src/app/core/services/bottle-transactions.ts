@@ -7,6 +7,8 @@ export interface BottleTransaction {
   id: string;
   bottleTypeId?: string;
   bottleTypeName: string;
+  productId?: string | null;
+  productName?: string | null;
   customerId?: string | null;
   customerName: string | null;
   transactionType: string;

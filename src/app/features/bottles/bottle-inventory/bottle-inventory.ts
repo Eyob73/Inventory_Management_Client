@@ -1,11 +1,11 @@
 import { TranslocoModule } from '@jsverse/transloco';
-import { Component, OnInit, OnDestroy, inject, ViewChild, effect, computed } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, effect, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatTableModule, MatTableDataSource } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
-import { MatPaginatorModule, MatPaginator } from '@angular/material/paginator';
+import { MatPaginatorModule } from '@angular/material/paginator';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { FormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -14,11 +14,13 @@ import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { BottleInventory } from '../../../core/services/bottle-inventory';
 import { AdjustInventoryDialogComponent } from './adjust-inventory-dialog/adjust-inventory-dialog';
 import { OpeningBalanceDialogComponent } from './opening-balance-dialog/opening-balance-dialog';
+import { AddFullBottlesDialogComponent } from './add-full-bottles-dialog/add-full-bottles-dialog';
+import { DecreaseFullBottlesDialogComponent } from './decrease-full-bottles-dialog/decrease-full-bottles-dialog';
 import { BottleInventoryStore } from '../../../store/bottle-inventory.store';
 import { BottleDashboardStore } from '../../../store/bottle-dashboard.store';
 import { BottleTransactionsStore } from '../../../store/bottle-transactions.store';
 import { TableSkeleton } from '../../../ui/table-skeleton/table-skeleton';
-import { DataViewComponent, DataViewCardField } from '../../../shared/components/data-view/data-view.component';
+import { DataViewComponent, DataViewCardField, DataViewAction } from '../../../shared/components/data-view/data-view.component';
 
 @Component({
   selector: 'app-bottle-inventory',
@@ -43,10 +45,20 @@ import { DataViewComponent, DataViewCardField } from '../../../shared/components
 })
 export class BottleInventoryComponent implements OnInit, OnDestroy {
   store = inject(BottleInventoryStore);
-  private dashboardStore = inject(BottleDashboardStore);
+  dashboardStore = inject(BottleDashboardStore);
   private transactionsStore = inject(BottleTransactionsStore);
   private snackBar = inject(MatSnackBar);
-  displayedColumns: string[] = ['bottleTypeName', 'fullBottles', 'emptyBottles', 'damagedBottles', 'lostBottles', 'lastUpdatedAt'];
+  displayedColumns: string[] = [
+    'bottleTypeName',
+    'fullBottles',
+    'emptyBottles',
+    'totalBottles',
+    'requiredFullBottles',
+    'damagedBottles',
+    'lostBottles',
+    'lastUpdatedAt',
+    'actions'
+  ];
 
   dataSource = new MatTableDataSource<BottleInventory>([]);
   pageSizeOptions = [5, 10, 25, 50];
@@ -57,10 +69,35 @@ export class BottleInventoryComponent implements OnInit, OnDestroy {
     { key: 'bottleTypeName', label: 'Bottle Type', type: 'text' },
     { key: 'fullBottles', label: 'Full', type: 'text', valueFn: (i: any) => String(i.fullBottles ?? 0) },
     { key: 'emptyBottles', label: 'Empty', type: 'text', valueFn: (i: any) => String(i.emptyBottles ?? 0) },
+    { key: 'totalBottles', label: 'Total (F+E)', type: 'text', valueFn: (i: any) => String(i.totalBottles ?? ((i.fullBottles ?? 0) + (i.emptyBottles ?? 0))) },
+    { key: 'requiredFullBottles', label: 'Req. / Removable', type: 'text', valueFn: (i: any) => `${i.requiredFullBottles ?? 0} / ${this.getRemovable(i)}` },
     { key: 'damagedBottles', label: 'Damaged', type: 'text', valueFn: (i: any) => String(i.damagedBottles ?? 0) },
     { key: 'lostBottles', label: 'Lost', type: 'text', valueFn: (i: any) => String(i.lostBottles ?? 0) },
     { key: 'lastUpdatedAt', label: 'Last Updated', type: 'date' }
   ]);
+
+  cardActions: DataViewAction[] = [
+    {
+      id: 'add-full',
+      label: 'Add Full',
+      icon: 'add_circle',
+      color: 'primary'
+    },
+    {
+      id: 'decrease-full',
+      label: 'Decrease Full',
+      icon: 'remove_circle_outline',
+      color: 'warn'
+    }
+  ];
+
+  onCardAction(event: { actionId: string; item: BottleInventory }): void {
+    if (event.actionId === 'add-full') {
+      this.addFullBottles(event.item.bottleTypeId);
+    } else if (event.actionId === 'decrease-full') {
+      this.decreaseFullBottles(event.item.bottleTypeId);
+    }
+  }
 
   constructor(
     private dialog: MatDialog
@@ -77,6 +114,17 @@ export class BottleInventoryComponent implements OnInit, OnDestroy {
     });
   }
 
+  getTotalFullAndEmpty(): number {
+    const stats = this.dashboardStore.stats();
+    if (!stats) return 0;
+    return stats.totalBottles ?? ((stats.totalFullBottles ?? 0) + (stats.totalEmptyBottles ?? 0));
+  }
+
+  getRemovable(item: BottleInventory): number {
+    if (item.removableFullBottles !== undefined) return item.removableFullBottles;
+    return Math.max(0, (item.fullBottles ?? 0) - (item.requiredFullBottles ?? 0));
+  }
+
   onSearch(event: any): void {
     this.searchSubject.next(event.target.value);
   }
@@ -85,10 +133,39 @@ export class BottleInventoryComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.store.loadInventory();
+    this.dashboardStore.loadDashboardStats();
   }
 
   ngOnDestroy(): void {
     this.searchSubject.complete();
+  }
+
+  addFullBottles(bottleTypeId?: string): void {
+    const dialogRef = this.dialog.open(AddFullBottlesDialogComponent, {
+      width: '440px',
+      disableClose: true,
+      data: bottleTypeId ? { bottleTypeId } : null
+    });
+    dialogRef.afterClosed().subscribe(saved => {
+      if (saved) {
+        this.refreshAll();
+        this.snackBar.open('Full bottles added to inventory.', 'Close', { duration: 3000 });
+      }
+    });
+  }
+
+  decreaseFullBottles(bottleTypeId?: string): void {
+    const dialogRef = this.dialog.open(DecreaseFullBottlesDialogComponent, {
+      width: '460px',
+      disableClose: true,
+      data: bottleTypeId ? { bottleTypeId } : null
+    });
+    dialogRef.afterClosed().subscribe(saved => {
+      if (saved) {
+        this.refreshAll();
+        this.snackBar.open('Full bottles decreased from inventory.', 'Close', { duration: 3000 });
+      }
+    });
   }
 
   setOpeningBalance(): void {

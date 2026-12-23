@@ -159,4 +159,12 @@ describe('BottleDashboardComponent', () => {
     expect(statsRowStyle.display).toBe('grid');
     expect(statsRowStyle.gridTemplateColumns).toBe('repeat(2, minmax(0, 1fr))');
   });
+
+  it('should display the All Bottles summary section with full, empty, and total (full + empty) cards', () => {
+    const summary: HTMLElement | null = fixture.nativeElement.querySelector('.summary-section');
+    expect(summary).toBeTruthy();
+
+    const values = Array.from(summary!.querySelectorAll('.stat-value')).map((el: any) => el.textContent?.trim());
+    expect(values).toEqual(['120', '80', '200']);
+  });
 });

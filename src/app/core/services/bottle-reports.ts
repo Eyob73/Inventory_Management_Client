@@ -65,6 +65,7 @@ export interface BottleDashboardStats {
   totalBottleTypes?: number;
   totalFullBottles: number;
   totalEmptyBottles: number;
+  totalBottles?: number;
   totalBottlesWithCustomers: number;
   totalDamagedBottles?: number;
   totalLostBottles?: number;
