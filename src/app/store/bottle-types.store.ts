@@ -90,30 +90,44 @@ export const BottleTypesStore = signalStore(
         )
       )
     ),
-    deleteBottleType: rxMethod<string>(
+    deleteBottleType: rxMethod<string | { id: string; onSuccess?: () => void; onError?: (message: string) => void }>(
       pipe(
         tap(() => patchState(store, { isLoading: true, error: null })),
-        exhaustMap((id) =>
-          api.deleteBottleType(id).pipe(
+        exhaustMap((input) => {
+          const id = typeof input === 'string' ? input : input.id;
+          const onSuccess = typeof input === 'string' ? undefined : input.onSuccess;
+          const onError = typeof input === 'string' ? undefined : input.onError;
+
+          return api.deleteBottleType(id).pipe(
             switchMap(() => {
               let pIndex = store.pageIndex();
               if (store.entities().length === 1 && pIndex > 1) {
                 pIndex--;
               }
               return api.getPagedBottleTypes(pIndex, store.pageSize(), store.search(), store.status()).pipe(
-                 tap((res) => patchState(store, setAllEntities(res.items || []), {
-                   isLoading: false,
-                   totalCount: res.totalCount || 0,
-                   pageIndex: res.page || pIndex
-                 }))
+                tap((res) => {
+                  patchState(store, setAllEntities(res.items || []), {
+                    isLoading: false,
+                    totalCount: res.totalCount || 0,
+                    pageIndex: res.page || pIndex
+                  });
+                  onSuccess?.();
+                }),
+                catchError((reloadErr) => {
+                  patchState(store, { isLoading: false, error: extractApiErrorMessage(reloadErr, 'Bottle type deleted, but failed to refresh list') });
+                  onSuccess?.();
+                  return EMPTY;
+                })
               );
             }),
             catchError((err) => {
-              patchState(store, { isLoading: false, error: extractApiErrorMessage(err, 'Failed to delete bottle type') });
+              const message = extractApiErrorMessage(err, 'Failed to delete bottle type');
+              patchState(store, { isLoading: false, error: message });
+              onError?.(message);
               return EMPTY;
             })
-          )
-        )
+          );
+        })
       )
     )
   }))
