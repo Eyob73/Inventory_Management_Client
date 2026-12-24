@@ -137,13 +137,18 @@ export class BottleTypesComponent implements OnInit, OnDestroy {
 
   deleteType(type: BottleType): void {
     this.confirmService.confirmDelete('Bottle Type', type.name).subscribe(confirmed => {
-      if (confirmed) {
-        this.store.deleteBottleType(type.id);
-        setTimeout(() => {
+      if (!confirmed) return;
+      this.store.deleteBottleType({
+        id: type.id,
+        onSuccess: () => {
           this.inventoryStore.loadInventory();
           this.dashboardStore.loadDashboardStats();
-        }, 400);
-      }
+          this.snackBar.open(`Bottle type "${type.name}" deleted.`, 'Close', { duration: 3000 });
+        },
+        onError: (message) => {
+          this.snackBar.open(message, 'Close', { duration: 5000 });
+        }
+      });
     });
   }
 
