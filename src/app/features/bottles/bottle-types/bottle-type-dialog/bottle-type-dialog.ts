@@ -87,6 +87,13 @@ export class BottleTypeDialogComponent {
 
   isValid(): boolean {
     if (!this.formData.name || !String(this.formData.name).trim()) return false;
+    if (
+      this.formData.depositAmount === null
+      || this.formData.depositAmount === undefined
+      || String(this.formData.depositAmount).trim() === ''
+    ) {
+      return false;
+    }
     const deposit = Number(this.formData.depositAmount);
     if (!Number.isFinite(deposit) || deposit < 0) return false;
     if (!this.data?.id && this.formData.quantity != null && this.formData.quantity !== '') {

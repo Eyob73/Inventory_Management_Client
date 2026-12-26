@@ -8,6 +8,7 @@ import { BottleTypesService } from '../../../core/services/bottle-types';
 import { BottleInventoryService } from '../../../core/services/bottle-inventory';
 import { BottleReportsService } from '../../../core/services/bottle-reports';
 import { ConfirmDialogService } from '../../../ui/confirm-dialog/confirm-dialog.service';
+import { ProductStore } from '../../../store/products.store';
 
 describe('BottleTypesComponent', () => {
   let component: BottleTypesComponent;
@@ -15,6 +16,7 @@ describe('BottleTypesComponent', () => {
   let bottleTypesApi: { getPagedBottleTypes: any; deleteBottleType: any };
   let invApi: { getPagedInventory: any };
   let reportsApi: { getDashboardStats: any };
+  let productStoreMock: { entities: any; loadProducts: any };
   let snackSpy: any;
 
   const sampleType = {
@@ -44,6 +46,10 @@ describe('BottleTypesComponent', () => {
         of({ totalFullBottles: 0, totalEmptyBottles: 0, totalBottles: 0, totalBottlesWithCustomers: 0, totalPendingDepositLiability: 0 })
       )
     };
+    productStoreMock = {
+      entities: vi.fn().mockReturnValue([{ id: 'p-1', name: 'Beer 330ml', bottleDepositAmount: 20 }]),
+      loadProducts: vi.fn()
+    };
 
     await TestBed.configureTestingModule({
       imports: [BottleTypesComponent],
@@ -55,6 +61,7 @@ describe('BottleTypesComponent', () => {
         { provide: BottleTypesService, useValue: bottleTypesApi },
         { provide: BottleInventoryService, useValue: invApi },
         { provide: BottleReportsService, useValue: reportsApi },
+        { provide: ProductStore, useValue: productStoreMock },
         { provide: ConfirmDialogService, useValue: { confirmDelete: vi.fn().mockReturnValue(of(true)) } },
         { provide: MatSnackBar, useValue: { open: snackSpy } }
       ]
@@ -85,5 +92,10 @@ describe('BottleTypesComponent', () => {
       'Close',
       { duration: 5000 }
     );
+  });
+
+  it('refreshes cached ProductStore when bottle type update saves', () => {
+    (component as any).refreshAll();
+    expect(productStoreMock.loadProducts).toHaveBeenCalled();
   });
 });
