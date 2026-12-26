@@ -217,11 +217,28 @@
 
   @media (max-width: 600px) {
     grid-template-columns: 1fr;
+    gap: 0.75rem;
+
+    mat-form-field {
+      margin-bottom: 0;
+    }
+
+    .filter-actions {
+      width: 100%;
+
+      .btn {
+        flex: 1;
+      }
+    }
   }
 
   mat-form-field {
     width: 100%;
     margin-bottom: -1.25em;
+
+    @media (max-width: 600px) {
+      margin-bottom: 0;
+    }
   }
 }
 
@@ -479,6 +496,16 @@
     width: 170px;
     margin-bottom: -1.25em;
   }
+
+  @media (max-width: 600px) {
+    width: 100%;
+
+    .role-select-field {
+      width: 100%;
+      flex: 1 1 160px;
+      margin-bottom: 0;
+    }
+  }
 }
 
 // ── Toolbar & Pills ──────────────────────────────────────────────
@@ -497,7 +524,10 @@
   margin-bottom: -1.25em;
 
   @media (max-width: 600px) {
-    min-width: 100%;
+    min-width: 0;
+    width: 100%;
+    flex-basis: 100%;
+    margin-bottom: 0;
   }
 }
 
@@ -935,6 +965,63 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
+}
+
+@media (max-width: 768px) {
+  .save-bar {
+    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    padding: 0.75rem;
+  }
+
+  .save-bar-info {
+    flex-basis: 100%;
+  }
+
+  .reason-input {
+    min-width: 0;
+    width: 100%;
+    flex-basis: 100%;
+  }
+
+  .save-bar-actions {
+    width: 100%;
+
+    .btn {
+      flex: 1;
+    }
+  }
+}
+
+@media (max-width: 600px) {
+  .permissions-page {
+    padding: 0 0 12px;
+    gap: 1rem;
+  }
+
+  .page-title {
+    font-size: 1.25rem;
+  }
+
+  .editor-card {
+    padding: 0.9rem;
+  }
+
+  .stat-card {
+    padding: 10px 12px;
+  }
+
+  .stat-value {
+    font-size: 1.2rem;
+  }
+
+  .role-cards-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .role-select-card {
+    padding: 0.75rem;
+  }
 }
 
 // ── Audit Table ──────────────────────────────────────────────────

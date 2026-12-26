@@ -2,8 +2,25 @@
   padding: 1.5rem;
   background: var(--surface);
   color: var(--ink);
-  min-width: 320px;
+  width: 100%;
+  min-width: 0;
   max-width: 500px;
+  box-sizing: border-box;
+}
+
+@media (max-width: 520px) {
+  .category-dialog {
+    padding: 1rem;
+  }
+
+  .dialog-actions {
+    flex-wrap: wrap;
+
+    button {
+      flex: 1 1 auto;
+      justify-content: center;
+    }
+  }
 }
 
 .dialog-header {

@@ -50,10 +50,10 @@ import { ConfirmDialogService } from '../../../../ui/confirm-dialog/confirm-dial
       } @else if (expense(); as e) {
         <section class="exp-grid-2">
           <div class="exp-card">
-            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
+            <div class="exp-card-head">
               <div>
                 <div class="exp-stat-label">Amount</div>
-                <div class="exp-stat-value" style="font-size:2rem;">{{ e.amount | currency:store.currencyCode():'symbol':'1.2-2' }}</div>
+                <div class="exp-stat-value exp-hero-amount">{{ e.amount | currency:store.currencyCode():'symbol':'1.2-2' }}</div>
               </div>
               <span class="status-badge" [class.status--in]="e.status === 'Paid'" [class.status--low]="e.status === 'Unpaid'">
                 {{ e.status }}
@@ -77,7 +77,7 @@ import { ConfirmDialogService } from '../../../../ui/confirm-dialog/confirm-dial
           </div>
 
           <div class="exp-card">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <div class="exp-card-head" style="align-items:center; margin-bottom:12px;">
               <h2 class="exp-card-title" style="margin:0;"><mat-icon>attach_file</mat-icon> Receipt Attachments</h2>
               @if (store.canCreate() || store.canEdit()) {
                 <label class="btn btn--outline btn--sm" style="cursor:pointer;">
@@ -135,11 +135,18 @@ import { ConfirmDialogService } from '../../../../ui/confirm-dialog/confirm-dial
   `,
   styleUrl: '../../styles/expense-shared.scss',
   styles: [`
-    .exp-dl { display: grid; grid-template-columns: 160px 1fr; gap: 10px 16px; margin-top: 18px; }
+    .exp-hero-amount { font-size: 2rem; }
+    .exp-dl { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 10px 16px; margin-top: 18px; }
     .exp-dl dt { font-size: 0.8rem; font-weight: 600; color: var(--slate); }
     .exp-dl dd { margin: 0; color: var(--ink); font-size: 0.9rem; word-break: break-word; }
     .exp-att-list, .exp-history-list { display: flex; flex-direction: column; gap: 8px; }
-    .exp-att-row, .exp-history-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--paper); }
+    .exp-att-row, .exp-history-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--paper); flex-wrap: wrap; }
+    @media (max-width: 640px) {
+      .exp-hero-amount { font-size: 1.5rem; }
+      .exp-dl { grid-template-columns: minmax(0, 1fr); gap: 2px; margin-top: 14px; }
+      .exp-dl dt { margin-top: 10px; }
+      .exp-history-row { flex-direction: column; align-items: flex-start; gap: 6px; }
+    }
   `],
 })
 export class ExpenseDetailsComponent implements OnInit {

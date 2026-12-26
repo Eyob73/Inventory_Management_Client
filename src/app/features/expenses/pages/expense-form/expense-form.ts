@@ -132,15 +132,20 @@ import { ExpenseStatus } from '../../models/expense.model';
   `,
   styleUrl: '../../styles/expense-shared.scss',
   styles: [`
-    .exp-field { display: flex; flex-direction: column; gap: 6px; }
+    .exp-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
     .exp-field label { font-size: 0.82rem; font-weight: 600; color: var(--slate); }
     .exp-field input, .exp-field select, .exp-field textarea {
       padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
       background: var(--paper); color: var(--ink); font-size: 0.9rem; font-family: inherit;
+      width: 100%; max-width: 100%; box-sizing: border-box;
     }
     .exp-field-err { color: var(--rose); font-size: 0.76rem; }
-    .exp-file-chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; background: var(--moss-soft); border-radius: 10px; font-size: 0.84rem; width: fit-content; }
-    .exp-form-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+    .exp-file-chip { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 10px; background: var(--moss-soft); border-radius: 10px; font-size: 0.84rem; max-width: 100%; word-break: break-word; }
+    .exp-form-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+    @media (max-width: 640px) {
+      .exp-form-actions { flex-direction: column-reverse; }
+      .exp-form-actions > .btn { width: 100%; }
+    }
   `],
 })
 export class ExpenseFormComponent implements OnInit {

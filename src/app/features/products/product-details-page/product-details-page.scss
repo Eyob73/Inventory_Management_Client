@@ -80,3 +80,14 @@
   height: 16px;
 }
 
+@media (max-width: 600px) {
+  .pdp {
+    padding: 0;
+    gap: 1rem;
+  }
+
+  .pdp-title {
+    font-size: 20px;
+  }
+}
+

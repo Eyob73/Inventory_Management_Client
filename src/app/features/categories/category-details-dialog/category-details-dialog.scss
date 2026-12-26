@@ -2,8 +2,21 @@
   padding: 1.5rem;
   background: var(--surface);
   color: var(--ink);
-  min-width: 340px;
+  width: 100%;
+  min-width: 0;
   max-width: 640px;
+  box-sizing: border-box;
+}
+
+@media (max-width: 600px) {
+  .category-details-dialog {
+    padding: 1rem;
+  }
+
+  .info-card .info-meta,
+  .info-card .info-footer {
+    flex-wrap: wrap;
+  }
 }
 
 .dialog-header {

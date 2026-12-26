@@ -2,12 +2,16 @@
   padding: 1.5rem;
   background: var(--surface);
   color: var(--ink);
-  min-width: 480px;
+  width: 100%;
+  min-width: 0;
   max-width: 720px;
   max-height: 85vh;
+  max-height: 85dvh;
   display: flex;
   flex-direction: column;
   overflow-y: auto;
+  overflow-x: hidden;
+  box-sizing: border-box;
 }
 
 .dialog-header {
@@ -376,6 +380,35 @@
     &:hover {
       background: var(--paper);
       color: var(--ink);
+    }
+  }
+}
+
+@media (max-width: 600px) {
+  .customer-details-dialog {
+    padding: 1rem;
+    max-height: 92dvh;
+  }
+
+  .profile-card {
+    padding: 1rem;
+
+    .profile-header {
+      flex-direction: column;
+      align-items: flex-start;
+
+      .profile-main .name-row {
+        flex-wrap: wrap;
+        gap: 0.4rem;
+      }
+    }
+  }
+
+  .dialog-actions {
+    flex-direction: column-reverse;
+
+    .btn {
+      width: 100%;
     }
   }
 }

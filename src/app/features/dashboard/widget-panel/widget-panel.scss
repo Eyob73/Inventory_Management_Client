@@ -1,9 +1,10 @@
 .panel-dialog {
   display: flex;
   flex-direction: column;
-  width: 440px;
+  width: min(440px, 100%);
   max-width: 96vw;
   max-height: 80vh;
+  max-height: 88dvh;
   background: var(--surface);
   border-radius: 18px;
   overflow: hidden;

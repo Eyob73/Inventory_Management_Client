@@ -544,6 +544,34 @@ button:focus:not(:focus-visible),
   background: var(--surface);
   transition: border-color 0.2s;
   width: 250px;
+  max-width: 100%;
+}
+
+@media (max-width: 640px) {
+  .search-box {
+    width: 100%;
+  }
+
+  .mat-mdc-paginator-container {
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+    gap: 4px 8px !important;
+    padding: 6px 8px !important;
+    min-height: auto !important;
+  }
+
+  .mat-mdc-paginator-page-size,
+  .mat-mdc-paginator-range-actions {
+    margin: 0 !important;
+  }
+
+  .mat-mdc-paginator-range-label {
+    margin: 0 8px !important;
+  }
+
+  .cdk-overlay-pane.mat-mdc-dialog-panel {
+    max-width: calc(100vw - 16px) !important;
+  }
 }
 .search-box:focus-within {
   border-color: var(--moss, #3b82f6);

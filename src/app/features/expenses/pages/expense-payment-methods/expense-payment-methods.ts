@@ -34,15 +34,15 @@ import { ConfirmDialogService } from '../../../../ui/confirm-dialog/confirm-dial
         <div class="exp-grid-3">
           @for (pm of methods(); track pm.id) {
             <div class="exp-card" [style.opacity]="pm.isActive ? '1' : '0.65'">
-              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
-                <div style="display:flex; align-items:center; gap:10px;">
+              <div class="exp-card-head">
+                <div class="exp-card-head-main">
                   <span class="exp-stat-icon is-cobalt"><mat-icon>{{ pm.icon || 'payments' }}</mat-icon></span>
-                  <div>
-                    <div style="font-weight:700; color:var(--ink);">{{ pm.name }}</div>
+                  <div class="exp-card-head-text">
+                    <div class="exp-card-title-text">{{ pm.name }}</div>
                     <div class="exp-muted exp-mono">{{ pm.code }}</div>
                   </div>
                 </div>
-                <span class="exp-mono" style="font-weight:700;">{{ pm.totalAmount | currency:store.currencyCode():'symbol':'1.0-0' }}</span>
+                <span class="exp-mono" style="font-weight:700; flex-shrink:0;">{{ pm.totalAmount | currency:store.currencyCode():'symbol':'1.0-0' }}</span>
               </div>
               <p class="exp-muted" style="margin:10px 0;">{{ pm.description || 'No description' }}</p>
               <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;">
