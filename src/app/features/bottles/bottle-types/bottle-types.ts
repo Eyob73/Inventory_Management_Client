@@ -17,6 +17,7 @@ import { BottleTypeDialogComponent } from './bottle-type-dialog/bottle-type-dial
 import { BottleTypesStore } from '../../../store/bottle-types.store';
 import { BottleInventoryStore } from '../../../store/bottle-inventory.store';
 import { BottleDashboardStore } from '../../../store/bottle-dashboard.store';
+import { ProductStore } from '../../../store/products.store';
 import { TableSkeleton } from '../../../ui/table-skeleton/table-skeleton';
 import { ConfirmDialogService } from '../../../ui/confirm-dialog/confirm-dialog.service';
 import { DataViewComponent, DataViewCardField, DataViewAction } from '../../../shared/components/data-view/data-view.component';
@@ -47,6 +48,7 @@ export class BottleTypesComponent implements OnInit, OnDestroy {
   store = inject(BottleTypesStore);
   private inventoryStore = inject(BottleInventoryStore);
   private dashboardStore = inject(BottleDashboardStore);
+  private productStore = inject(ProductStore);
   private snackBar = inject(MatSnackBar);
   displayedColumns: string[] = ['name', 'depositAmount', 'actions'];
   
@@ -156,6 +158,9 @@ export class BottleTypesComponent implements OnInit, OnDestroy {
     this.store.loadBottleTypes();
     this.inventoryStore.loadInventory();
     this.dashboardStore.loadDashboardStats();
+    if (this.productStore.entities().length > 0) {
+      this.productStore.loadProducts();
+    }
   }
 }
 

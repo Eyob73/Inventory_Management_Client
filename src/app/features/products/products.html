@@ -182,7 +182,10 @@
               <ng-container matColumnDef="price">
                 <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ t('products.table.price') }}</th>
                 <td mat-cell *matCellDef="let element" class="font-medium">
-                  {{ formatPriceDisplay(element) }}
+                  <div>{{ formatPriceDisplay(element) }}</div>
+                  @if (element.isReturnable) {
+                    <div class="product-cell__desc">Deposit: {{ (element.bottleDepositAmount ?? 0) | number:'1.2-2' }} ETB</div>
+                  }
                 </td>
               </ng-container>
 

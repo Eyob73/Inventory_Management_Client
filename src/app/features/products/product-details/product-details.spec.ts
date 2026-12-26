@@ -114,5 +114,16 @@ describe('ProductDetails stock cost batches pagination', () => {
     expect(fixture.nativeElement.textContent).toContain('BCH-05');
     expect(fixture.nativeElement.textContent).not.toContain('BCH-06');
   });
+
+  it('displays bottle deposit only for returnable products', () => {
+    fixture.componentRef.setInput('product', { ...sampleProduct, isReturnable: false, bottleDepositAmount: 0 });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain('Bottle Deposit');
+
+    fixture.componentRef.setInput('product', { ...sampleProduct, isReturnable: true, bottleDepositAmount: 35.5 });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Bottle Deposit');
+    expect(fixture.nativeElement.textContent).toContain('35.50 ETB');
+  });
 });
 
