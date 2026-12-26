@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { AppNotification } from '../models/notification.model';
 import { environment } from '../../environments/environment';
 import { AuthService } from './auth';
+import { PermissionStore } from '../store/permission.store';
 import * as signalR from '@microsoft/signalr';
 import { SwPush } from '@angular/service-worker';
 import { firstValueFrom, of } from 'rxjs';
@@ -16,6 +17,7 @@ export class NotificationService implements OnDestroy {
   private authService = inject(AuthService);
   private ngZone = inject(NgZone);
   private swPush = inject(SwPush);
+  private permissionStore = inject(PermissionStore);
 
   private baseUrl = `${environment.apiUrl}/Notifications`;
   private hubConnection: signalR.HubConnection | null = null;
@@ -69,6 +71,12 @@ export class NotificationService implements OnDestroy {
       this.ngZone.run(() => {
         this.notificationsSignal.update(items => [notification, ...items]);
         this.showNativeNotification(notification);
+      });
+    });
+
+    this.hubConnection.on('PermissionsUpdated', () => {
+      this.ngZone.run(() => {
+        this.permissionStore.refreshSilently();
       });
     });
 

@@ -71,6 +71,13 @@
       }
     </mat-form-field>
 
+    @if (directionError()) {
+      <div class="error-banner" role="alert">
+        <mat-icon>lock</mat-icon>
+        <span>{{ directionError() }}</span>
+      </div>
+    }
+
     @if (isStockIn()) {
       <mat-form-field appearance="outline" class="full-width">
         <mat-label>Unit Cost for New Stock (ETB)</mat-label>
@@ -123,7 +130,7 @@
 
     <div class="dialog-actions">
       <button type="button" class="btn btn--secondary" (click)="onCancel()" [disabled]="isSubmitting()">{{ t('inventory.dialog.cancel') }}</button>
-      <button type="submit" class="btn btn--primary" [disabled]="isSubmitting() || form.invalid">
+      <button type="submit" class="btn btn--primary" [disabled]="isSubmitting() || form.invalid || !!directionError()">
         @if (isSubmitting()) {
           <mat-spinner diameter="18"></mat-spinner>
           <span>{{ t('inventory.dialog.saving') }}</span>

@@ -4,6 +4,7 @@ import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { catchError, of, pipe, switchMap, tap } from 'rxjs';
 import { ExpenseApiService } from '../services/expense-api.service';
 import { AuthStore } from '../../../store/auth.store';
+import { PermissionStore } from '../../../store/permission.store';
 import {
   ExpenseCategory,
   ExpensePaymentMethod,
@@ -106,14 +107,24 @@ export const ExpenseStore = signalStore(
     },
   })),
   withHooks({
-    onInit(store, authStore = inject(AuthStore)) {
+    onInit(store, authStore = inject(AuthStore), permissionStore = inject(PermissionStore)) {
       let lastUserId: string | null | undefined = undefined;
+      let lastPermVersion = permissionStore.version();
       effect(() => {
         const currentUserId = authStore.user()?.id ?? null;
         if (lastUserId !== undefined && currentUserId !== lastUserId) {
           store.reset();
         }
         lastUserId = currentUserId;
+      });
+      effect(() => {
+        const ver = permissionStore.version();
+        if (ver !== lastPermVersion) {
+          lastPermVersion = ver;
+          if (authStore.user()?.id) {
+            store.loadPermissions();
+          }
+        }
       });
     },
   })

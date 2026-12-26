@@ -16,6 +16,8 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { CustomerStore } from '../../store/customer.store';
 import { Customer } from '../../models/customer.model';
 import { AuthService } from '../../services/auth';
+import { PermissionStore } from '../../store/permission.store';
+import { PERMISSIONS } from '../../constants/permissions';
 import { ConfirmDialogService } from '../../ui/confirm-dialog/confirm-dialog.service';
 import { TableSkeleton, TableSkeletonColumn } from '../../ui/table-skeleton/table-skeleton';
 import { CustomerDialogComponent } from './customer-dialog/customer-dialog';
@@ -48,6 +50,7 @@ import { DataViewComponent, DataViewCardField, DataViewAction } from '../../shar
 export class Customers implements OnInit {
   readonly store = inject(CustomerStore);
   private authService = inject(AuthService);
+  private permissionStore = inject(PermissionStore);
   private dialog = inject(MatDialog);
   private snackBar = inject(MatSnackBar);
   private confirmDialog = inject(ConfirmDialogService);
@@ -136,17 +139,17 @@ export class Customers implements OnInit {
     this.store.loadCustomers();
   }
 
-  // Role Checks
+  // Dynamic RBAC Permission Checks
   get canAddCustomer(): boolean {
-    return this.authService.hasRole('Admin') || this.authService.hasRole('Manager') || this.authService.hasRole('Sales');
+    return this.permissionStore.can(PERMISSIONS.CUSTOMERS.CREATE);
   }
 
   get canEditCustomer(): boolean {
-    return this.authService.hasRole('Admin') || this.authService.hasRole('Manager');
+    return this.permissionStore.can(PERMISSIONS.CUSTOMERS.EDIT);
   }
 
   get canDeleteCustomer(): boolean {
-    return this.authService.hasRole('Admin');
+    return this.permissionStore.can(PERMISSIONS.CUSTOMERS.DELETE);
   }
 
   applyFilter(event: Event): void {

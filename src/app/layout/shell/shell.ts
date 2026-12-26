@@ -36,6 +36,8 @@ import { NavigationService, NavGroup } from '../../services/navigation-service';
 import { SearchDialogComponent } from '../../component/search-dialog-component/search-dialog-component';
 import { ThemeService } from '../../services/theme-service';
 import { AuthStore } from '../../store/auth.store';
+import { PermissionStore } from '../../store/permission.store';
+import { PERMISSIONS } from '../../constants/permissions';
 import { NotificationService } from '../../services/notification.service';
 import { routeFadeAnimation } from '../../animations/fade.animation';
 import { ConfirmDialogService } from '../../ui/confirm-dialog/confirm-dialog.service';
@@ -115,6 +117,7 @@ export class Shell implements OnInit, AfterViewInit, OnDestroy {
   private navigation = inject(NavigationService);
   protected themeService = inject(ThemeService);
   protected authStore = inject(AuthStore);
+  protected permissionStore = inject(PermissionStore);
   protected notificationService = inject(NotificationService);
   private dialog = inject(MatDialog);
   private confirmService = inject(ConfirmDialogService);
@@ -141,6 +144,7 @@ export class Shell implements OnInit, AfterViewInit, OnDestroy {
       'Purchases': 'purchases',
       'Reports': 'reports',
       'Users': 'users',
+      'Permissions': 'permissions',
       'Settings': 'settings',
       'Payment Verification': 'paymentVerification',
       'Expense Dashboard': 'expenseDashboard',
@@ -214,19 +218,28 @@ export class Shell implements OnInit, AfterViewInit, OnDestroy {
   pageTitle = signal('Dashboard');
   isMobile = signal(false);
 
-  // Role-reactive nav groups: automatically updates when the role changes
-  readonly navGroups = computed(() =>
-    this.navigation.getNavGroups(this.authStore.userRole())
-  );
-
-  // Admin, Manager, Sales, and System Admin can access Settings
-  readonly canAccessSettings = computed(() => {
-    const role = (this.authStore.userRole() || '').toLowerCase();
-    return role === 'admin' || role === 'manager' || role === 'sales' || role === 'systemadmin';
+  // Role- and permission-reactive nav groups: updates instantly when permissions change
+  readonly navGroups = computed(() => {
+    this.permissionStore.permissions();
+    this.permissionStore.isLoaded();
+    return this.navigation.getNavGroups(this.authStore.userRole());
   });
 
-  // Admin and Manager can access Reports
+  // Personal settings stay available to authenticated users
+  readonly canAccessSettings = computed(() => {
+    const role = (this.authStore.userRole() || '').toLowerCase();
+    return role === 'admin' || role === 'manager' || role === 'sales' || role === 'user' || role === 'systemadmin';
+  });
+
+  // Dynamic reports access check
   readonly canAccessReports = computed(() => {
+    if (this.permissionStore.isLoaded()) {
+      return this.permissionStore.canAny([
+        PERMISSIONS.REPORTS.VIEW_PURCHASES,
+        PERMISSIONS.REPORTS.VIEW_INVENTORY,
+        PERMISSIONS.REPORTS.VIEW_PROFIT,
+      ]);
+    }
     const role = (this.authStore.userRole() || '').toLowerCase();
     return !role || role === 'admin' || role === 'administrator' || role === 'manager';
   });
@@ -249,11 +262,16 @@ export class Shell implements OnInit, AfterViewInit, OnDestroy {
         { labelKey: 'navigation.settings', path: '/system-admin/settings', icon: 'settings' },
       ];
     }
-    const items = [
-      { labelKey: 'navigation.dashboard', path: '/dashboard', icon: 'dashboard' },
-      { labelKey: 'navigation.products', path: '/products', icon: 'inventory_2' },
-      { labelKey: 'navigation.sales', path: '/sales-history', icon: 'trending_up' },
-    ];
+    const items = [];
+    if (!this.permissionStore.isLoaded() || this.permissionStore.can(PERMISSIONS.REPORTS.VIEW_DASHBOARD)) {
+      items.push({ labelKey: 'navigation.dashboard', path: '/dashboard', icon: 'dashboard' });
+    }
+    if (!this.permissionStore.isLoaded() || this.permissionStore.can(PERMISSIONS.PRODUCTS.VIEW)) {
+      items.push({ labelKey: 'navigation.products', path: '/products', icon: 'inventory_2' });
+    }
+    if (!this.permissionStore.isLoaded() || this.permissionStore.can(PERMISSIONS.SALES.VIEW)) {
+      items.push({ labelKey: 'navigation.sales', path: '/sales-history', icon: 'trending_up' });
+    }
     if (this.canAccessReports()) {
       items.push({ labelKey: 'navigation.reports', path: '/reports', icon: 'bar_chart' });
     }

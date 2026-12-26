@@ -14,6 +14,8 @@ import { ProductStock, StockBatch } from '../../../models/inventory.model';
 import { InventoryApiService } from '../../../services/inventory';
 import { ProductService } from '../../../services/product';
 import { TenantApiService } from '../../../services/tenant';
+import { PermissionStore } from '../../../store/permission.store';
+import { PERMISSIONS } from '../../../constants/permissions';
 import { createIdempotencyKey } from '../../../core/utils/bottle-transaction-type.util';
 
 export interface StockAdjustmentDialogData {
@@ -45,7 +47,24 @@ export class StockAdjustmentDialogComponent {
   private inventoryApi = inject(InventoryApiService);
   private productApi = inject(ProductService);
   private tenantService = inject(TenantApiService);
+  private permissionStore = inject(PermissionStore);
   private idempotencyKey = createIdempotencyKey('sadj');
+
+  readonly canAddStock = computed(() =>
+    this.permissionStore.canAny([PERMISSIONS.INVENTORY.ADJUST, PERMISSIONS.INVENTORY.ADD_STOCK])
+  );
+  readonly canRemoveStock = computed(() =>
+    this.permissionStore.canAny([PERMISSIONS.INVENTORY.ADJUST, PERMISSIONS.INVENTORY.REMOVE_STOCK])
+  );
+  readonly canViewBatches = computed(() =>
+    this.permissionStore.can(PERMISSIONS.INVENTORY.VIEW)
+  );
+  readonly directionError = computed(() => {
+    const qty = this.quantityValue();
+    if (qty > 0 && !this.canAddStock()) return 'You only have permission to remove stock (negative quantities).';
+    if (qty < 0 && !this.canRemoveStock()) return 'You only have permission to add stock (positive quantities).';
+    return null;
+  });
 
   isSubmitting = signal(false);
   errorMessage = signal<string | null>(null);
@@ -178,6 +197,10 @@ export class StockAdjustmentDialogComponent {
   }
 
   private loadOpenBatches(productId: string, variantId: string | null): void {
+    if (!this.canViewBatches()) {
+      this.openBatches.set([]);
+      return;
+    }
     this.inventoryApi.getProductBatches(productId, variantId, false).subscribe({
       next: (res) => this.openBatches.set(res.batches || []),
       error: () => this.openBatches.set([]),
@@ -197,6 +220,10 @@ export class StockAdjustmentDialogComponent {
 
     const value = this.form.getRawValue();
     const qty = Number(value.quantity);
+    if (this.directionError()) {
+      this.errorMessage.set(this.directionError());
+      return;
+    }
     this.isSubmitting.set(true);
     this.errorMessage.set(null);
     this.inventoryApi

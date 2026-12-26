@@ -1,0 +1,813 @@
+<div class="permissions-page">
+  <!-- Header -->
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Role &amp; Permission Management</h1>
+      <p class="page-subtitle">
+        Configure default role access, grant or revoke individual user overrides, and audit every permission change.
+      </p>
+    </div>
+    <div class="header-badges">
+      <span class="meta-pill">
+        <mat-icon>security</mat-icon>
+        {{ totalCatalogCount() }} permissions
+      </span>
+      <span class="meta-pill">
+        <mat-icon>admin_panel_settings</mat-icon>
+        {{ roles().length }} roles
+      </span>
+    </div>
+  </div>
+
+  <!-- Error Banner -->
+  @if (error()) {
+    <div class="error-banner" role="alert">
+      <mat-icon>error_outline</mat-icon>
+      <span>{{ error() }}</span>
+      <button type="button" class="dismiss-btn" (click)="dismissError()" aria-label="Dismiss error">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+  }
+
+  <!-- Summary KPI Row -->
+  <div class="stats-row">
+    <div class="stat-card teal">
+      <div class="stat-card-header">
+        <span class="stat-icon-wrap"><mat-icon>people</mat-icon></span>
+        <span class="stat-title">Registered Users</span>
+      </div>
+      <div class="stat-card-body">
+        <div class="stat-value">{{ usersTotal() }}</div>
+        <span class="stat-sub">Matching current filters</span>
+      </div>
+    </div>
+    <div class="stat-card blue">
+      <div class="stat-card-header">
+        <span class="stat-icon-wrap"><mat-icon>tune</mat-icon></span>
+        <span class="stat-title">Users with Overrides</span>
+      </div>
+      <div class="stat-card-body">
+        <div class="stat-value">{{ usersWithOverridesCount() }}</div>
+        <span class="stat-sub">On current page</span>
+      </div>
+    </div>
+    <div class="stat-card green">
+      <div class="stat-card-header">
+        <span class="stat-icon-wrap"><mat-icon>verified_user</mat-icon></span>
+        <span class="stat-title">System Permissions</span>
+      </div>
+      <div class="stat-card-body">
+        <div class="stat-value">{{ totalCatalogCount() }}</div>
+        <span class="stat-sub">Across {{ catalog().length }} modules</span>
+      </div>
+    </div>
+    <div class="stat-card amber">
+      <div class="stat-card-header">
+        <span class="stat-icon-wrap"><mat-icon>badge</mat-icon></span>
+        <span class="stat-title">Configured Roles</span>
+      </div>
+      <div class="stat-card-body">
+        <div class="stat-value">{{ roles().length }}</div>
+        <span class="stat-sub">Inherit + override model</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Tabs -->
+  <mat-tab-group
+    class="perm-tabs"
+    [selectedIndex]="activeTabIndex()"
+    (selectedIndexChange)="onTabChange($event)"
+    animationDuration="150ms"
+  >
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <!-- TAB 1: User Permissions                                      -->
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <mat-tab>
+      <ng-template mat-tab-label>
+        <mat-icon class="tab-icon">person_search</mat-icon>
+        User Permissions
+      </ng-template>
+
+      <div class="tab-body">
+        <!-- Search & Filter Bar -->
+        <div class="filters-card">
+          <div class="filter-grid">
+            <mat-form-field appearance="outline" class="filter-search">
+              <mat-label>Search users</mat-label>
+              <input
+                matInput
+                type="text"
+                placeholder="Name, email, or username..."
+                [ngModel]="userSearch()"
+                (ngModelChange)="userSearch.set($event)"
+                (keyup.enter)="loadUsers(1)"
+              />
+              <mat-icon matPrefix>search</mat-icon>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Role</mat-label>
+              <mat-select
+                [ngModel]="roleFilter()"
+                (ngModelChange)="roleFilter.set($event); loadUsers(1)"
+              >
+                <mat-option value="">All Roles</mat-option>
+                @for (r of userRoleNamesForFilter(); track r) {
+                  <mat-option [value]="r">{{ r }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Has Permission</mat-label>
+              <mat-select
+                [ngModel]="permissionFilter()"
+                (ngModelChange)="permissionFilter.set($event); loadUsers(1)"
+              >
+                <mat-option value="">Any Permission</mat-option>
+                @for (group of catalog(); track group.categoryKey) {
+                  <mat-optgroup [label]="group.category">
+                    @for (p of group.permissions; track p.code) {
+                      <mat-option [value]="p.code">{{ p.name }}</mat-option>
+                    }
+                  </mat-optgroup>
+                }
+              </mat-select>
+            </mat-form-field>
+
+            <div class="filter-actions">
+              <button type="button" class="btn btn--primary" (click)="loadUsers(1)">
+                <mat-icon>filter_list</mat-icon>
+                Apply
+              </button>
+              @if (userSearch() || roleFilter() || permissionFilter()) {
+                <button type="button" class="btn btn--ghost" (click)="clearUserFilters()">
+                  Clear
+                </button>
+              }
+            </div>
+          </div>
+        </div>
+
+        <!-- Master-Detail Split Layout -->
+        <div class="split-layout">
+          <!-- Left: Users List -->
+          <div class="user-list-card">
+            <div class="panel-header">
+              <h2>Users ({{ usersTotal() }})</h2>
+            </div>
+
+            @if (usersLoading()) {
+              <div class="loading-box">
+                <mat-spinner diameter="32"></mat-spinner>
+                <span>Loading users...</span>
+              </div>
+            } @else if (users().length === 0) {
+              <div class="empty-box">
+                <mat-icon>person_off</mat-icon>
+                <p>No users match your filters.</p>
+              </div>
+            } @else {
+              <div class="user-list">
+                @for (u of users(); track u.id) {
+                  <button
+                    type="button"
+                    class="user-list-item"
+                    [class.is-selected]="selectedUserId() === u.id"
+                    (click)="selectUser(u.id)"
+                  >
+                    <div class="avatar">{{ getUserInitials(u) }}</div>
+                    <div class="user-item-info">
+                      <div class="user-item-top">
+                        <span class="user-item-name">{{ u.fullName }}</span>
+                        <span class="role-badge">{{ u.roles[0] || 'User' }}</span>
+                      </div>
+                      <span class="user-item-email">{{ u.email }}</span>
+                      <div class="user-item-meta">
+                        <span class="meta-chip">{{ u.effectivePermissionCount }} effective</span>
+                        @if (u.grantedOverridesCount > 0) {
+                          <span class="meta-chip meta-chip--grant">+{{ u.grantedOverridesCount }}</span>
+                        }
+                        @if (u.revokedOverridesCount > 0) {
+                          <span class="meta-chip meta-chip--revoke">-{{ u.revokedOverridesCount }}</span>
+                        }
+                        @if (!u.isActive) {
+                          <span class="meta-chip meta-chip--locked">Locked</span>
+                        }
+                      </div>
+                    </div>
+                  </button>
+                }
+              </div>
+
+              <mat-paginator
+                [length]="usersTotal()"
+                [pageSize]="usersPageSize()"
+                [pageIndex]="usersPage() - 1"
+                [pageSizeOptions]="[5, 10, 15, 25]"
+                (page)="onUsersPageChange($event)"
+                aria-label="Users pagination"
+              />
+            }
+          </div>
+
+          <!-- Right: User Permission Editor -->
+          <div class="editor-card">
+            @if (userDetailLoading()) {
+              <div class="loading-box">
+                <mat-spinner diameter="36"></mat-spinner>
+                <span>Loading effective permissions...</span>
+              </div>
+            } @else if (!selectedUser()) {
+              <div class="empty-box">
+                <mat-icon>touch_app</mat-icon>
+                <p>Select a user to inspect and configure their permissions.</p>
+              </div>
+            } @else {
+              @let detail = selectedUser()!;
+
+              <!-- User Editor Header -->
+              <div class="editor-header">
+                <div class="editor-user-summary">
+                  <div class="avatar avatar--lg">{{ getUserInitials(detail) }}</div>
+                  <div>
+                    <div class="editor-title-row">
+                      <h2>{{ detail.fullName }}</h2>
+                      <span class="role-badge">{{ detail.roles[0] || 'User' }}</span>
+                      @if (!detail.isActive) {
+                        <span class="status-pill status-pill--locked">Account Locked</span>
+                      }
+                    </div>
+                    <p class="editor-email">{{ detail.email }}</p>
+                    <div class="editor-stats-line">
+                      <span><strong>{{ effectiveUserPermissionNames().length }}</strong> effective</span>
+                      <span>&bull;</span>
+                      <span class="text-grant"><strong>{{ detail.grantedOverridesCount }}</strong> granted overrides</span>
+                      <span>&bull;</span>
+                      <span class="text-revoke"><strong>{{ detail.revokedOverridesCount }}</strong> revoked overrides</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Role assignment control -->
+                @if (canAssignRoles()) {
+                  <div class="role-assign-box">
+                    <mat-form-field appearance="outline" class="role-select-field">
+                      <mat-label>Assigned Role</mat-label>
+                      <mat-select
+                        [ngModel]="pendingRoleSelection()"
+                        (ngModelChange)="pendingRoleSelection.set($event)"
+                      >
+                        @for (r of availableAssignableRoles(); track r) {
+                          <mat-option [value]="r">{{ r }}</mat-option>
+                        }
+                      </mat-select>
+                    </mat-form-field>
+                    <button
+                      type="button"
+                      class="btn btn--outline"
+                      [disabled]="pendingRoleSelection() === (detail.roles[0] || '') || roleAssignSaving()"
+                      (click)="assignRole()"
+                    >
+                      @if (roleAssignSaving()) {
+                        <mat-spinner diameter="16"></mat-spinner>
+                      } @else {
+                        <mat-icon>swap_horiz</mat-icon>
+                      }
+                      Change Role
+                    </button>
+                  </div>
+                }
+              </div>
+
+              @if (!detail.canEdit && detail.editDisabledReason) {
+                <div class="info-banner">
+                  <mat-icon>lock</mat-icon>
+                  <span>{{ detail.editDisabledReason }}</span>
+                </div>
+              }
+
+              <!-- Editor Toolbar -->
+              <div class="editor-toolbar">
+                <mat-form-field appearance="outline" class="editor-search">
+                  <mat-label>Filter permissions</mat-label>
+                  <input
+                    matInput
+                    type="text"
+                    placeholder="Search permission name, code, or module..."
+                    [ngModel]="userPermSearch()"
+                    (ngModelChange)="userPermSearch.set($event)"
+                  />
+                  <mat-icon matPrefix>search</mat-icon>
+                </mat-form-field>
+
+                <div class="mode-pills">
+                  <button
+                    type="button"
+                    class="pill-btn"
+                    [class.active]="userPermMode() === 'all'"
+                    (click)="userPermMode.set('all')"
+                  >
+                    All
+                  </button>
+                  <button
+                    type="button"
+                    class="pill-btn"
+                    [class.active]="userPermMode() === 'overrides'"
+                    (click)="userPermMode.set('overrides')"
+                  >
+                    Overrides Only
+                  </button>
+                  <button
+                    type="button"
+                    class="pill-btn"
+                    [class.active]="userPermMode() === 'effective'"
+                    (click)="userPermMode.set('effective')"
+                  >
+                    Effective Only
+                  </button>
+                  <button
+                    type="button"
+                    class="pill-btn"
+                    [class.active]="showEffectiveSummary()"
+                    (click)="showEffectiveSummary.set(!showEffectiveSummary())"
+                  >
+                    <mat-icon>checklist</mat-icon>
+                    Summary
+                  </button>
+                </div>
+              </div>
+
+              <!-- Effective Permissions Summary Panel -->
+              @if (showEffectiveSummary()) {
+                <div class="effective-summary-box">
+                  <div class="effective-summary-header">
+                    <strong>Effective Permissions ({{ effectiveUserPermissionNames().length }})</strong>
+                    <span class="hint">Reflects role defaults plus any pending/saved overrides</span>
+                  </div>
+                  <div class="effective-chips">
+                    @for (p of effectiveUserPermissionNames(); track p.permissionCode) {
+                      <span
+                        class="eff-chip"
+                        [class.eff-chip--grant]="getEffectiveOverrideState(p) === 'Grant'"
+                        [matTooltip]="p.permissionCode"
+                      >
+                        {{ p.name }}
+                      </span>
+                    }
+                    @if (effectiveUserPermissionNames().length === 0) {
+                      <span class="hint">No active permissions.</span>
+                    }
+                  </div>
+                </div>
+              }
+
+              <!-- Permission Categories -->
+              <div class="categories-stack">
+                @for (group of groupedUserPermissions(); track group.categoryKey) {
+                  <section class="perm-category-card">
+                    <button
+                      type="button"
+                      class="category-header"
+                      (click)="toggleUserCategory(group.categoryKey)"
+                    >
+                      <div class="category-title-wrap">
+                        <mat-icon class="chevron" [class.rotated]="isUserCategoryCollapsed(group.categoryKey)">
+                          expand_more
+                        </mat-icon>
+                        <span class="category-title">{{ group.category }}</span>
+                      </div>
+                      <div class="category-counts">
+                        <span class="count-badge">{{ group.effectiveCount }} / {{ group.items.length }} active</span>
+                        @if (group.overrideCount > 0) {
+                          <span class="override-count">{{ group.overrideCount }} override(s)</span>
+                        }
+                      </div>
+                    </button>
+
+                    @if (!isUserCategoryCollapsed(group.categoryKey)) {
+                      <div class="perm-rows">
+                        @for (entry of group.items; track entry.permissionCode) {
+                          @let state = getEffectiveOverrideState(entry);
+                          @let effective = getEffectiveGranted(entry);
+                          <div
+                            class="perm-row"
+                            [class.is-dirty]="isUserPermissionDirty(entry.permissionCode)"
+                          >
+                            <div class="perm-info">
+                              <div class="perm-name-row">
+                                <span class="perm-name">{{ entry.name }}</span>
+                                <code class="perm-code">{{ entry.permissionCode }}</code>
+                              </div>
+                              <p class="perm-desc">{{ entry.description }}</p>
+                              <div class="perm-badges">
+                                <span
+                                  class="source-badge"
+                                  [class.source-badge--allow]="entry.inheritedFromRole"
+                                  [class.source-badge--deny]="!entry.inheritedFromRole"
+                                >
+                                  Role: {{ entry.inheritedFromRole ? 'Allow' : 'Deny' }}
+                                </span>
+                                <span
+                                  class="eff-badge"
+                                  [class.eff-badge--allow]="effective"
+                                  [class.eff-badge--deny]="!effective"
+                                >
+                                  <mat-icon>{{ effective ? 'check_circle' : 'block' }}</mat-icon>
+                                  {{ effective ? 'Allowed' : 'Denied' }}
+                                </span>
+                              </div>
+                            </div>
+
+                            <div class="override-control" role="group" [attr.aria-label]="entry.name + ' override'">
+                              <button
+                                type="button"
+                                class="tri-btn"
+                                [class.active-inherit]="state === 'Inherit'"
+                                [disabled]="!detail.canEdit"
+                                (click)="setUserPermissionState(entry, 'Inherit')"
+                                matTooltip="Inherit from role default"
+                              >
+                                Inherit
+                              </button>
+                              <button
+                                type="button"
+                                class="tri-btn"
+                                [class.active-grant]="state === 'Grant'"
+                                [disabled]="!detail.canEdit"
+                                (click)="setUserPermissionState(entry, 'Grant')"
+                                matTooltip="Explicitly grant to this user"
+                              >
+                                Grant
+                              </button>
+                              <button
+                                type="button"
+                                class="tri-btn"
+                                [class.active-revoke]="state === 'Revoke'"
+                                [disabled]="!detail.canEdit"
+                                (click)="setUserPermissionState(entry, 'Revoke')"
+                                matTooltip="Explicitly revoke from this user"
+                              >
+                                Revoke
+                              </button>
+                            </div>
+                          </div>
+                        }
+                      </div>
+                    }
+                  </section>
+                }
+                @if (groupedUserPermissions().length === 0) {
+                  <div class="empty-box">
+                    <mat-icon>search_off</mat-icon>
+                    <p>No permissions match your current filter.</p>
+                  </div>
+                }
+              </div>
+
+              <!-- Sticky Save Bar -->
+              @if (userPendingCount() > 0 && detail.canEdit) {
+                <div class="save-bar">
+                  <div class="save-bar-info">
+                    <mat-icon>edit_note</mat-icon>
+                    <span><strong>{{ userPendingCount() }}</strong> unsaved change(s)</span>
+                    <input
+                      type="text"
+                      class="reason-input"
+                      placeholder="Optional reason for audit log..."
+                      [ngModel]="userChangeReason()"
+                      (ngModelChange)="userChangeReason.set($event)"
+                    />
+                  </div>
+                  <div class="save-bar-actions">
+                    <button
+                      type="button"
+                      class="btn btn--ghost"
+                      [disabled]="userSaving()"
+                      (click)="discardUserChanges()"
+                    >
+                      Discard
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn--primary"
+                      [disabled]="userSaving()"
+                      (click)="saveUserChanges()"
+                    >
+                      @if (userSaving()) {
+                        <mat-spinner diameter="16"></mat-spinner>
+                      } @else {
+                        <mat-icon>save</mat-icon>
+                      }
+                      Save Changes
+                    </button>
+                  </div>
+                </div>
+              }
+            }
+          </div>
+        </div>
+      </div>
+    </mat-tab>
+
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <!-- TAB 2: Role Defaults                                         -->
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <mat-tab>
+      <ng-template mat-tab-label>
+        <mat-icon class="tab-icon">admin_panel_settings</mat-icon>
+        Role Defaults
+      </ng-template>
+
+      <div class="tab-body">
+        @if (rolesLoading()) {
+          <div class="loading-box">
+            <mat-spinner diameter="36"></mat-spinner>
+            <span>Loading role configurations...</span>
+          </div>
+        } @else {
+          <!-- Role Selector Cards -->
+          <div class="role-cards-row">
+            @for (r of roles(); track r.roleId) {
+              <button
+                type="button"
+                class="role-select-card"
+                [class.is-selected]="selectedRoleId() === r.roleId"
+                (click)="selectRole(r.roleId)"
+              >
+                <div class="role-card-top">
+                  <span class="role-card-name">{{ r.roleName }}</span>
+                  @if (r.isImmutable) {
+                    <span class="lock-pill"><mat-icon>lock</mat-icon> Full Access</span>
+                  }
+                </div>
+                <span class="role-card-count">{{ r.userCount }} user(s)</span>
+              </button>
+            }
+          </div>
+
+          @if (selectedRole(); as role) {
+            <div class="editor-card">
+              <div class="editor-header">
+                <div>
+                  <div class="editor-title-row">
+                    <h2>{{ role.roleName }} Role Default Permissions</h2>
+                    @if (role.isTenantScoped) {
+                      <span class="scope-pill">Organization-Scoped</span>
+                    } @else {
+                      <span class="scope-pill">Global Defaults</span>
+                    }
+                  </div>
+                  <p class="editor-email">
+                    Users assigned to <strong>{{ role.roleName }}</strong> inherit these defaults unless overridden individually.
+                    Changes apply only to your organization.
+                  </p>
+                </div>
+
+                <mat-form-field appearance="outline" class="editor-search">
+                  <mat-label>Filter role permissions</mat-label>
+                  <input
+                    matInput
+                    type="text"
+                    placeholder="Search permissions..."
+                    [ngModel]="rolePermSearch()"
+                    (ngModelChange)="rolePermSearch.set($event)"
+                  />
+                  <mat-icon matPrefix>search</mat-icon>
+                </mat-form-field>
+              </div>
+
+              @if (role.isImmutable) {
+                <div class="info-banner">
+                  <mat-icon>verified_user</mat-icon>
+                  <span>Super Admin retains full access across the platform and cannot be restricted.</span>
+                </div>
+              }
+
+              <div class="categories-stack">
+                @for (group of groupedRolePermissions(); track group.categoryKey) {
+                  <section class="perm-category-card">
+                    <button
+                      type="button"
+                      class="category-header"
+                      (click)="toggleRoleCategory(group.categoryKey)"
+                    >
+                      <div class="category-title-wrap">
+                        <mat-icon class="chevron" [class.rotated]="isRoleCategoryCollapsed(group.categoryKey)">
+                          expand_more
+                        </mat-icon>
+                        <span class="category-title">{{ group.category }}</span>
+                      </div>
+                      <span class="count-badge">{{ group.grantedCount }} / {{ group.items.length }} enabled</span>
+                    </button>
+
+                    @if (!isRoleCategoryCollapsed(group.categoryKey)) {
+                      <div class="perm-rows">
+                        @for (item of group.items; track item.permissionCode) {
+                          @let granted = getEffectiveRoleGranted(item);
+                          <div
+                            class="perm-row"
+                            [class.is-dirty]="isRolePermissionDirty(item.permissionCode)"
+                          >
+                            <div class="perm-info">
+                              <div class="perm-name-row">
+                                <span class="perm-name">{{ item.name }}</span>
+                                <code class="perm-code">{{ item.permissionCode }}</code>
+                                @if (item.isProtected && !role.isImmutable) {
+                                  <span class="protected-pill" matTooltip="Protected to prevent admin lockout">
+                                    <mat-icon>lock</mat-icon> Protected
+                                  </span>
+                                }
+                                @if (item.isTenantOverridden) {
+                                  <span class="override-count">Customized</span>
+                                }
+                              </div>
+                              <p class="perm-desc">{{ item.description }}</p>
+                            </div>
+
+                            <div class="role-toggle-wrap">
+                              <mat-slide-toggle
+                                [checked]="granted"
+                                [disabled]="role.isImmutable || (item.isProtected && granted)"
+                                (change)="toggleRolePermission(item, $event.checked)"
+                                [attr.aria-label]="'Toggle ' + item.name + ' for ' + role.roleName"
+                              >
+                                {{ granted ? 'Allowed' : 'Denied' }}
+                              </mat-slide-toggle>
+                            </div>
+                          </div>
+                        }
+                      </div>
+                    }
+                  </section>
+                }
+              </div>
+
+              @if (rolePendingCount() > 0 && !role.isImmutable) {
+                <div class="save-bar">
+                  <div class="save-bar-info">
+                    <mat-icon>edit_note</mat-icon>
+                    <span><strong>{{ rolePendingCount() }}</strong> unsaved role change(s)</span>
+                    <input
+                      type="text"
+                      class="reason-input"
+                      placeholder="Optional reason for audit log..."
+                      [ngModel]="roleChangeReason()"
+                      (ngModelChange)="roleChangeReason.set($event)"
+                    />
+                  </div>
+                  <div class="save-bar-actions">
+                    <button
+                      type="button"
+                      class="btn btn--ghost"
+                      [disabled]="roleSaving()"
+                      (click)="discardRoleChanges()"
+                    >
+                      Discard
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn--primary"
+                      [disabled]="roleSaving()"
+                      (click)="saveRoleChanges()"
+                    >
+                      @if (roleSaving()) {
+                        <mat-spinner diameter="16"></mat-spinner>
+                      } @else {
+                        <mat-icon>save</mat-icon>
+                      }
+                      Save Role Defaults
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        }
+      </div>
+    </mat-tab>
+
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <!-- TAB 3: Audit Logs                                            -->
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <mat-tab>
+      <ng-template mat-tab-label>
+        <mat-icon class="tab-icon">history</mat-icon>
+        Audit Logs
+      </ng-template>
+
+      <div class="tab-body">
+        <div class="filters-card">
+          <div class="filter-grid filter-grid--audit">
+            <mat-form-field appearance="outline" class="filter-search">
+              <mat-label>Search audit logs</mat-label>
+              <input
+                matInput
+                type="text"
+                placeholder="Admin, target user, role, or permission..."
+                [ngModel]="auditSearch()"
+                (ngModelChange)="auditSearch.set($event)"
+                (keyup.enter)="loadAuditLogs(1)"
+              />
+              <mat-icon matPrefix>search</mat-icon>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Permission</mat-label>
+              <mat-select
+                [ngModel]="auditPermFilter()"
+                (ngModelChange)="auditPermFilter.set($event); loadAuditLogs(1)"
+              >
+                <mat-option value="">All Permissions</mat-option>
+                @for (p of flatPermissions(); track p.code) {
+                  <mat-option [value]="p.code">{{ p.name }} ({{ p.code }})</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+
+            <div class="filter-actions">
+              <button type="button" class="btn btn--primary" (click)="loadAuditLogs(1)">
+                <mat-icon>refresh</mat-icon>
+                Refresh
+              </button>
+              @if (auditSearch() || auditPermFilter()) {
+                <button type="button" class="btn btn--ghost" (click)="clearAuditFilters()">
+                  Clear
+                </button>
+              }
+            </div>
+          </div>
+        </div>
+
+        @if (auditLoading()) {
+          <app-table-skeleton [rows]="6" [columns]="auditSkeletonColumns" />
+        } @else if (auditLogs().length === 0) {
+          <div class="editor-card empty-box">
+            <mat-icon>history_toggle_off</mat-icon>
+            <p>No permission changes have been recorded yet.</p>
+          </div>
+        } @else {
+          <div class="editor-card audit-table-card">
+            <div class="table-wrapper">
+              <table class="audit-table">
+                <thead>
+                  <tr>
+                    <th>Timestamp</th>
+                    <th>Administrator</th>
+                    <th>Action</th>
+                    <th>Target</th>
+                    <th>Permission</th>
+                    <th>Change / Reason</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (log of auditLogs(); track log.id) {
+                    <tr>
+                      <td class="mono">{{ log.createdAt | date: 'MMM d, y, h:mm a' }}</td>
+                      <td>
+                        <div class="audit-actor">{{ log.actorName }}</div>
+                        @if (log.actorEmail) {
+                          <div class="audit-sub">{{ log.actorEmail }}</div>
+                        }
+                      </td>
+                      <td>
+                        <span class="audit-badge" [ngClass]="getActionBadgeClass(log.action)">
+                          {{ log.action }}
+                        </span>
+                      </td>
+                      <td>
+                        <span class="target-type">{{ log.targetType }}</span>
+                        <div class="audit-actor">{{ log.targetUserName || log.targetRoleName || '—' }}</div>
+                      </td>
+                      <td><code class="perm-code">{{ log.permissionCode }}</code></td>
+                      <td>
+                        <div class="audit-transition">
+                          {{ log.previousState || '—' }} → <strong>{{ log.newState || '—' }}</strong>
+                        </div>
+                        @if (log.reason) {
+                          <div class="audit-sub">{{ log.reason }}</div>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            <mat-paginator
+              [length]="auditTotal()"
+              [pageSize]="auditPageSize()"
+              [pageIndex]="auditPage() - 1"
+              [pageSizeOptions]="[10, 15, 25, 50]"
+              (page)="onAuditPageChange($event)"
+              aria-label="Audit logs pagination"
+            />
+          </div>
+        }
+      </div>
+    </mat-tab>
+  </mat-tab-group>
+</div>
+

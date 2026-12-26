@@ -31,6 +31,8 @@ import { DataViewComponent, DataViewCardField, DataViewAction } from '../../shar
 // Services & Models
 import { SaleService } from '../../services/sale.service';
 import { AuthService } from '../../services/auth';
+import { PermissionStore } from '../../store/permission.store';
+import { PERMISSIONS } from '../../constants/permissions';
 import { TenantApiService } from '../../services/tenant';
 import { BottleInventoryStore } from '../../store/bottle-inventory.store';
 import { BottleDashboardStore } from '../../store/bottle-dashboard.store';
@@ -73,6 +75,7 @@ import {
 export class SalesHistoryComponent implements OnInit {
   private saleService = inject(SaleService);
   private authService = inject(AuthService);
+  private permissionStore = inject(PermissionStore);
   private tenantService = inject(TenantApiService);
   private bottleInventoryStore = inject(BottleInventoryStore);
   private bottleDashboardStore = inject(BottleDashboardStore);
@@ -133,8 +136,10 @@ export class SalesHistoryComponent implements OnInit {
     const actions: DataViewAction[] = [
       { id: 'view', icon: 'receipt_long', label: 'View Receipt' }
     ];
-    if (this.canCancelSale) {
+    if (this.canReturnSale) {
       actions.push({ id: 'return', icon: 'assignment_return', label: 'Return Items', visibleFn: (s) => s.status === 'Completed' });
+    }
+    if (this.canCancelSale) {
       actions.push({ id: 'cancel', icon: 'cancel', label: 'Cancel Sale', color: 'warn', visibleFn: (s) => s.status !== 'Cancelled' });
     }
     return actions;
@@ -160,11 +165,18 @@ export class SalesHistoryComponent implements OnInit {
   ];
 
   get isSalesRole(): boolean {
+    if (this.permissionStore.isLoaded()) {
+      return !this.permissionStore.can(PERMISSIONS.SALES.VIEW_ALL);
+    }
     return this.authService.hasRole('Sales') && !this.authService.hasRole('Admin') && !this.authService.hasRole('Manager');
   }
 
+  get canReturnSale(): boolean {
+    return this.permissionStore.can(PERMISSIONS.SALES.RETURN);
+  }
+
   get canCancelSale(): boolean {
-    return this.authService.hasRole('Admin') || this.authService.hasRole('Manager');
+    return this.permissionStore.can(PERMISSIONS.SALES.CANCEL);
   }
 
   formatPaymentMethod(sale: Sale): string {
@@ -385,7 +397,7 @@ export class SalesHistoryComponent implements OnInit {
   }
 
   returnItems(sale: Sale): void {
-    if (!this.canCancelSale || sale.status !== 'Completed') return;
+    if (!this.canReturnSale || sale.status !== 'Completed') return;
     this.dialog
       .open(SaleReturnDialogComponent, {
         width: '680px',

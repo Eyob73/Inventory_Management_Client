@@ -23,6 +23,8 @@ import { ProductStore } from '../../store/products.store';
 import { TableSkeleton, TableSkeletonColumn } from '../../ui/table-skeleton/table-skeleton';
 import { CardSkeleton } from '../../ui/card-skeleton/card-skeleton';
 import { AuthStore } from '../../store/auth.store';
+import { PermissionStore } from '../../store/permission.store';
+import { PERMISSIONS } from '../../constants/permissions';
 import { ConfirmDialogService } from '../../ui/confirm-dialog/confirm-dialog.service';
 import { DataViewComponent, DataViewCardField, DataViewAction } from '../../shared/components/data-view/data-view.component';
 import {
@@ -63,15 +65,32 @@ export class Products implements OnInit {
   categoryService = inject(CategoryService);
   categories = signal<Category[]>([]);
   readonly authStore = inject(AuthStore);
+  readonly permissionStore = inject(PermissionStore);
   private router = inject(Router);
   private confirmDialog = inject(ConfirmDialogService);
 
   readonly baseUrl = environment.apiUrl.replace('/api', '');
 
-  readonly isSales = computed(() => !canViewProductCost(this.authStore.userRole()));
-  readonly canAddProducts = computed(() => canAddProduct(this.authStore.userRole()));
-  readonly canEditProducts = computed(() => canEditProduct(this.authStore.userRole()));
-  readonly canDeleteProducts = computed(() => canDeleteProduct(this.authStore.userRole()));
+  readonly isSales = computed(() =>
+    this.permissionStore.isLoaded()
+      ? !this.permissionStore.can(PERMISSIONS.PRODUCTS.MANAGE_PRICING)
+      : !canViewProductCost(this.authStore.userRole())
+  );
+  readonly canAddProducts = computed(() =>
+    this.permissionStore.isLoaded()
+      ? this.permissionStore.can(PERMISSIONS.PRODUCTS.CREATE)
+      : canAddProduct(this.authStore.userRole())
+  );
+  readonly canEditProducts = computed(() =>
+    this.permissionStore.isLoaded()
+      ? this.permissionStore.can(PERMISSIONS.PRODUCTS.EDIT)
+      : canEditProduct(this.authStore.userRole())
+  );
+  readonly canDeleteProducts = computed(() =>
+    this.permissionStore.isLoaded()
+      ? this.permissionStore.can(PERMISSIONS.PRODUCTS.DELETE)
+      : canDeleteProduct(this.authStore.userRole())
+  );
 
   readonly displayedColumns = computed<string[]>(() =>
     this.isSales()

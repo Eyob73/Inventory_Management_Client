@@ -6,14 +6,19 @@
       <p class="page-subtitle">{{ t('inventorySubtitle') }}</p>
     </div>
     <div class="header-actions">
+      @if (canAddFull()) {
       <button class="btn btn--primary" (click)="addFullBottles()">
         <mat-icon class="btn-icon">add_circle</mat-icon>
         {{ t('addFullBottles') || 'Add Full Bottles' }}
       </button>
+      }
+      @if (canRemoveFull()) {
       <button class="btn btn--outline" (click)="decreaseFullBottles()">
         <mat-icon class="btn-icon">remove_circle_outline</mat-icon>
         {{ t('decreaseFullBottles') || 'Decrease Full Bottles' }}
       </button>
+      }
+      @if (canAdjust()) {
       <button class="btn btn--secondary" (click)="setOpeningBalance()">
         <mat-icon class="btn-icon">add_circle_outline</mat-icon>
         {{ t('setOpeningBalance') }}
@@ -22,6 +27,7 @@
         <mat-icon class="btn-icon">tune</mat-icon>
         {{ t('adjustInventory') }}
       </button>
+      }
     </div>
   </div>
 
@@ -102,7 +108,7 @@
       pageName="bottle-inventory"
       [data]="dataSource.data"
       [cardFields]="cardFields()"
-      [actions]="cardActions"
+      [actions]="cardActions()"
       (actionClicked)="onCardAction($event)"
     >
       <ng-container table-view>

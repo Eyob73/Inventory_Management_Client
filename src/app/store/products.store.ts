@@ -17,6 +17,8 @@ import { pipe, tap, catchError, EMPTY, switchMap, exhaustMap } from 'rxjs';
 import { ProductService } from '../services/product';
 import { Product, PagedProductResponse } from '../models/products.model';
 import { AuthStore } from './auth.store';
+import { PermissionStore } from './permission.store';
+import { PERMISSIONS } from '../constants/permissions';
 import { canViewProductCost } from '../utils/product-permissions';
 
 export const ProductStore = signalStore(
@@ -42,9 +44,11 @@ export const ProductStore = signalStore(
         products: computed(() => store.entities()),
         totalProducts: computed(() => store.entities().length),
     })),
-    withMethods((store, api = inject(ProductService), authStore = inject(AuthStore)) => {
+    withMethods((store, api = inject(ProductService), authStore = inject(AuthStore), permissionStore = inject(PermissionStore)) => {
         const calcInventoryValue = (items: Product[]): number => {
-            const showCost = canViewProductCost(authStore.userRole());
+            const showCost = permissionStore.isLoaded()
+                ? permissionStore.can(PERMISSIONS.PRODUCTS.MANAGE_PRICING)
+                : canViewProductCost(authStore.userRole());
             const round2 = (n: number) => Math.round(n * 100) / 100;
             return round2(
                 items.reduce((sum, p) => {

@@ -26,6 +26,8 @@ import { Html5Qrcode } from 'html5-qrcode';
 
 import { PaymentVerificationStore } from '../../store/payment-verification.store';
 import { AuthService } from '../../services/auth';
+import { PermissionStore } from '../../store/permission.store';
+import { PERMISSIONS } from '../../constants/permissions';
 import { ConfirmDialogService } from '../../ui/confirm-dialog/confirm-dialog.service';
 import { TableSkeleton } from '../../ui/table-skeleton/table-skeleton';
 import { DataViewComponent, DataViewCardField, DataViewAction } from '../../shared/components/data-view/data-view.component';
@@ -86,6 +88,7 @@ export class PaymentVerificationComponent implements OnInit, OnDestroy {
   readonly store = inject(PaymentVerificationStore);
   private fb = inject(FormBuilder);
   private authService = inject(AuthService);
+  private permissionStore = inject(PermissionStore);
   private dialog = inject(MatDialog);
   private snackBar = inject(MatSnackBar);
   private confirmDialog = inject(ConfirmDialogService);
@@ -314,6 +317,9 @@ export class PaymentVerificationComponent implements OnInit, OnDestroy {
   }
 
   get isManagerOrAdmin(): boolean {
+    if (this.permissionStore.isLoaded()) {
+      return this.permissionStore.can(PERMISSIONS.PAYMENTS.MANAGE);
+    }
     return this.authService.hasRole('Admin') || this.authService.hasRole('Manager');
   }
 

@@ -8,6 +8,8 @@ import { BottleTransactionsStore } from '../../../store/bottle-transactions.stor
 import { BottleInventoryStore } from '../../../store/bottle-inventory.store';
 import { BottleTypesStore } from '../../../store/bottle-types.store';
 import { AuthStore } from '../../../store/auth.store';
+import { PermissionStore } from '../../../store/permission.store';
+import { PERMISSIONS } from '../../../constants/permissions';
 import { CardSkeleton } from '../../../ui/card-skeleton/card-skeleton';
 import { RouterModule } from '@angular/router';
 import { getBottleTxTranslationKey, normalizeBottleTransactionType } from '../../../core/utils/bottle-transaction-type.util';
@@ -25,6 +27,7 @@ export class BottleDashboardComponent implements OnInit {
   inventoryStore = inject(BottleInventoryStore);
   typesStore = inject(BottleTypesStore);
   authStore = inject(AuthStore);
+  private permissionStore = inject(PermissionStore);
 
   ngOnInit(): void {
     this.store.loadDashboardStats();
@@ -42,6 +45,9 @@ export class BottleDashboardComponent implements OnInit {
   }
 
   canEditTypes(): boolean {
+    if (this.permissionStore.isLoaded()) {
+      return this.permissionStore.can(PERMISSIONS.BOTTLES.MANAGE_DEPOSITS);
+    }
     return ['Admin', 'Manager'].includes(this.authStore.userRole() || '');
   }
 

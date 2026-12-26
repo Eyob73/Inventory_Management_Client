@@ -16,6 +16,8 @@ import { Router } from '@angular/router';
 import { TableSkeleton, TableSkeletonColumn } from '../../ui/table-skeleton/table-skeleton';
 import { UserService, SystemUser } from '../../services/user.service';
 import { UserStore } from '../../store/users.store';
+import { PermissionStore } from '../../store/permission.store';
+import { PERMISSIONS } from '../../constants/permissions';
 import { ConfirmDialogService } from '../../ui/confirm-dialog/confirm-dialog.service';
 import { DataViewComponent, DataViewCardField, DataViewAction } from '../../shared/components/data-view/data-view.component';
 
@@ -46,7 +48,14 @@ import { DataViewComponent, DataViewCardField, DataViewAction } from '../../shar
 export class UsersComponent implements OnInit {
   private translocoService = inject(TranslocoService);
   readonly store = inject(UserStore);
+  private permissionStore = inject(PermissionStore);
   private userService = inject(UserService);
+
+  readonly canCreateUser = computed(() => this.permissionStore.can(PERMISSIONS.USERS.CREATE));
+  readonly canEditUser = computed(() => this.permissionStore.can(PERMISSIONS.USERS.EDIT));
+  readonly canDeactivateUser = computed(() => this.permissionStore.can(PERMISSIONS.USERS.DEACTIVATE));
+  readonly canDeleteUser = computed(() => this.permissionStore.can(PERMISSIONS.USERS.DELETE));
+  readonly canManagePermissions = computed(() => this.permissionStore.can(PERMISSIONS.USERS.MANAGE_PERMISSIONS));
   private fb = inject(FormBuilder);
   private router = inject(Router);
   private confirmDialog = inject(ConfirmDialogService);
@@ -70,17 +79,35 @@ export class UsersComponent implements OnInit {
   ]);
 
   cardActions = computed<DataViewAction[]>(() => {
-    return [
-      { id: 'toggle', icon: 'power_settings_new', label: 'Toggle Status' },
-      { id: 'edit', icon: 'edit', label: 'Edit User' },
-      { id: 'delete', icon: 'delete_outline', label: 'Delete User', color: 'warn' }
-    ];
+    const actions: DataViewAction[] = [];
+    if (this.canManagePermissions()) {
+      actions.push({ id: 'permissions', icon: 'security', label: 'Manage Permissions' });
+    }
+    if (this.canDeactivateUser()) {
+      actions.push({ id: 'toggle', icon: 'power_settings_new', label: 'Toggle Status' });
+    }
+    if (this.canEditUser()) {
+      actions.push({ id: 'edit', icon: 'edit', label: 'Edit User' });
+    }
+    if (this.canDeleteUser()) {
+      actions.push({ id: 'delete', icon: 'delete_outline', label: 'Delete User', color: 'warn' });
+    }
+    return actions;
   });
 
   onCardAction(event: { actionId: string, item: any }) {
-    if (event.actionId === 'toggle') this.toggleStatus(event.item);
+    if (event.actionId === 'permissions') this.managePermissions(event.item);
+    else if (event.actionId === 'toggle') this.toggleStatus(event.item);
     else if (event.actionId === 'edit') this.editUser(event.item);
     else if (event.actionId === 'delete') this.deleteUser(event.item);
+  }
+
+  managePermissions(user: SystemUser) {
+    this.router.navigate(['/permissions'], { queryParams: { userId: user.id } });
+  }
+
+  openPermissionManagement() {
+    this.router.navigate(['/permissions']);
   }
 
   readonly skeletonColumns: TableSkeletonColumn[] = [

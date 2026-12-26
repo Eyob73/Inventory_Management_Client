@@ -1,8 +1,10 @@
 import { Routes } from '@angular/router';
 import { inject } from '@angular/core';
 import { roleGuard, authGuard, noAuthGuard } from './guards/role.guard';
+import { permissionGuard } from './guards/permission.guard';
 import { bottleManagementGuard } from './guards/bottle-management.guard';
 import { AuthStore } from './store/auth.store';
+import { PERMISSIONS } from './constants/permissions';
 
 export const routes: Routes = [
   // ── Public ──────────────────────────────────────────────────────
@@ -32,39 +34,44 @@ export const routes: Routes = [
       import('./features/offline/offline').then((m) => m.OfflineComponent),
   },
 
-
   // ── Authenticated Shell (requires any logged-in user) ───────────
   {
     path: '',
     loadComponent: () => import('./layout/shell/shell').then((m) => m.Shell),
     canActivate: [authGuard],
     children: [
-      { 
-        path: '', 
+      {
+        path: '',
         pathMatch: 'full',
         redirectTo: () => {
           const store = inject(AuthStore);
           const role = store.userRole();
           return role?.toLowerCase() === 'systemadmin' ? 'system-admin/dashboard' : 'dashboard';
-        }
+        },
       },
 
-      // ── All roles ────────────────────────────────────────────────
+      // ── Dashboard & Core Modules (Dynamic RBAC) ──────────────────
       {
         path: 'dashboard',
         loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard),
-        canActivate: [roleGuard(['Admin', 'Manager', 'Sales'])],
+        canActivate: [permissionGuard(PERMISSIONS.REPORTS.VIEW_DASHBOARD)],
       },
       {
         path: 'products',
         loadComponent: () => import('./features/products/products').then((m) => m.Products),
-        canActivate: [roleGuard(['Admin', 'Manager', 'Sales'])],
+        canActivate: [permissionGuard(PERMISSIONS.PRODUCTS.VIEW)],
+      },
+      {
+        path: 'add-products',
+        loadComponent: () =>
+          import('./features/add-products/add-products').then((m) => m.AddProducts),
+        canActivate: [permissionGuard(PERMISSIONS.PRODUCTS.CREATE)],
       },
       {
         path: 'products/:id/edit',
         loadComponent: () =>
           import('./features/add-products/add-products').then((m) => m.AddProducts),
-        canActivate: [roleGuard(['Admin', 'Manager'])],
+        canActivate: [permissionGuard(PERMISSIONS.PRODUCTS.EDIT)],
       },
       {
         path: 'products/:id',
@@ -72,24 +79,24 @@ export const routes: Routes = [
           import('./features/products/product-details-page/product-details-page').then(
             (m) => m.ProductDetailsPage
           ),
-        canActivate: [roleGuard(['Admin', 'Manager', 'Sales'])],
+        canActivate: [permissionGuard(PERMISSIONS.PRODUCTS.VIEW)],
       },
       {
         path: 'pos',
         loadComponent: () => import('./features/pos/pos').then((m) => m.PosComponent),
-        canActivate: [roleGuard(['Admin', 'Manager', 'Sales'])],
+        canActivate: [permissionGuard(PERMISSIONS.SALES.CREATE)],
       },
       {
         path: 'sales-history',
         loadComponent: () =>
           import('./features/sales-history/sales-history').then((m) => m.SalesHistoryComponent),
-        canActivate: [roleGuard(['Admin', 'Manager', 'Sales'])],
+        canActivate: [permissionGuard(PERMISSIONS.SALES.VIEW)],
       },
       {
         path: 'sales-history/:id',
         loadComponent: () =>
           import('./features/sales-history/sales-history').then((m) => m.SalesHistoryComponent),
-        canActivate: [roleGuard(['Admin', 'Manager', 'Sales'])],
+        canActivate: [permissionGuard(PERMISSIONS.SALES.VIEW)],
       },
       {
         path: 'payments/verification',
@@ -97,91 +104,108 @@ export const routes: Routes = [
           import('./features/payment-verification/payment-verification').then(
             (m) => m.PaymentVerificationComponent
           ),
-        canActivate: [roleGuard(['Admin', 'Manager', 'Sales'])],
+        canActivate: [permissionGuard([PERMISSIONS.PAYMENTS.VERIFY, PERMISSIONS.PAYMENTS.MANAGE])],
       },
       {
         path: 'sales',
         redirectTo: 'pos',
-        pathMatch: 'full'
+        pathMatch: 'full',
       },
       {
         path: 'customers',
         loadComponent: () => import('./features/customers/customers').then((m) => m.Customers),
-        canActivate: [roleGuard(['Admin', 'Manager', 'Sales'])],
+        canActivate: [permissionGuard(PERMISSIONS.CUSTOMERS.VIEW)],
       },
       {
         path: 'profile',
         loadComponent: () => import('./features/profile/profile').then((m) => m.ProfileComponent),
-        canActivate: [roleGuard(['Admin', 'Manager', 'Sales', 'SystemAdmin'])],
+        canActivate: [roleGuard(['Admin', 'Manager', 'Sales', 'User', 'SystemAdmin'])],
       },
-
-      // ── Admin + Manager only ─────────────────────────────────────
       {
         path: 'categories',
         loadComponent: () => import('./features/categories/categories').then((m) => m.Categories),
-        canActivate: [roleGuard(['Admin', 'Manager', 'Sales'])],
+        canActivate: [permissionGuard(PERMISSIONS.CATEGORIES.VIEW)],
       },
       {
         path: 'inventory',
         loadComponent: () => import('./features/inventory/inventory').then((m) => m.Inventory),
-        canActivate: [roleGuard(['Admin', 'Manager'])],
+        canActivate: [
+          permissionGuard([
+            PERMISSIONS.INVENTORY.VIEW,
+            PERMISSIONS.INVENTORY.VIEW_MOVEMENTS,
+            PERMISSIONS.INVENTORY.ADJUST,
+            PERMISSIONS.INVENTORY.ADD_STOCK,
+            PERMISSIONS.INVENTORY.REMOVE_STOCK,
+          ]),
+        ],
       },
       {
         path: 'suppliers',
         loadComponent: () => import('./features/suppliers/suppliers').then((m) => m.Suppliers),
-        canActivate: [roleGuard(['Admin', 'Manager', 'Sales'])],
+        canActivate: [permissionGuard(PERMISSIONS.SUPPLIERS.VIEW)],
       },
       {
         path: 'reports',
         loadComponent: () => import('./features/reports/reports').then((m) => m.Reports),
-        canActivate: [roleGuard(['Admin', 'Manager'])],
+        canActivate: [
+          permissionGuard([
+            PERMISSIONS.REPORTS.VIEW_SALES,
+            PERMISSIONS.REPORTS.VIEW_PURCHASES,
+            PERMISSIONS.REPORTS.VIEW_INVENTORY,
+            PERMISSIONS.REPORTS.VIEW_PROFIT,
+          ]),
+        ],
       },
 
-      // ── Admin only ───────────────────────────────────────────────
-      {
-        path: 'add-products',
-        loadComponent: () =>
-          import('./features/add-products/add-products').then((m) => m.AddProducts),
-        canActivate: [roleGuard(['Admin', 'Manager'])],
-      },
+      // ── User & Permission Management ─────────────────────────────
       {
         path: 'users',
         loadComponent: () => import('./features/users/users').then((m) => m.UsersComponent),
-        canActivate: [roleGuard('Admin')],
+        canActivate: [permissionGuard(PERMISSIONS.USERS.VIEW)],
       },
       {
         path: 'users/add',
         loadComponent: () =>
           import('./features/users/add-user/add-user').then((m) => m.AddUserComponent),
-        canActivate: [roleGuard('Admin')],
+        canActivate: [permissionGuard(PERMISSIONS.USERS.CREATE)],
       },
       {
         path: 'users/edit/:id',
         loadComponent: () =>
           import('./features/users/edit-user/edit-user').then((m) => m.EditUserComponent),
-        canActivate: [roleGuard('Admin')],
+        canActivate: [permissionGuard(PERMISSIONS.USERS.EDIT)],
       },
+      {
+        path: 'permissions',
+        loadComponent: () =>
+          import('./features/permissions/permissions').then((m) => m.PermissionsComponent),
+        canActivate: [permissionGuard(PERMISSIONS.USERS.MANAGE_PERMISSIONS)],
+      },
+
+      // ── Settings (personal preferences available to authenticated users) ──
       {
         path: 'settings',
         loadComponent: () => import('./features/settings/settings').then((m) => m.SettingsComponent),
-        canActivate: [roleGuard(['Admin', 'Manager', 'Sales'])],
+        canActivate: [roleGuard(['Admin', 'Manager', 'Sales', 'User'])],
       },
+
+      // ── Purchases ────────────────────────────────────────────────
       {
         path: 'purchases',
         loadComponent: () => import('./features/purchases/purchases').then((m) => m.Purchases),
-        canActivate: [roleGuard(['Admin', 'Manager'])],
+        canActivate: [permissionGuard(PERMISSIONS.PURCHASES.VIEW)],
       },
       {
         path: 'purchases/new',
         loadComponent: () =>
           import('./features/purchases/purchase-form/purchase-form').then((m) => m.PurchaseFormComponent),
-        canActivate: [roleGuard(['Admin', 'Manager'])],
+        canActivate: [permissionGuard(PERMISSIONS.PURCHASES.CREATE)],
       },
       {
         path: 'purchases/:id/edit',
         loadComponent: () =>
           import('./features/purchases/purchase-form/purchase-form').then((m) => m.PurchaseFormComponent),
-        canActivate: [roleGuard(['Admin', 'Manager'])],
+        canActivate: [permissionGuard(PERMISSIONS.PURCHASES.EDIT)],
       },
       {
         path: 'purchases/:id',
@@ -189,10 +213,9 @@ export const routes: Routes = [
           import('./features/purchases/purchase-details/purchase-details').then(
             (m) => m.PurchaseDetailsComponent
           ),
-        canActivate: [roleGuard(['Admin', 'Manager'])],
+        canActivate: [permissionGuard(PERMISSIONS.PURCHASES.VIEW)],
       },
 
-      
       // ── Bottles ──────────────────────────────────────────────────
       {
         path: 'bottles',
@@ -253,4 +276,3 @@ export const routes: Routes = [
   // ── Fallback ─────────────────────────────────────────────────────
   { path: '**', redirectTo: 'dashboard' },
 ];
-

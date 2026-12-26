@@ -14,6 +14,7 @@ import { AuthService } from '../services/auth';
 import { TenantApiService } from '../services/tenant';
 import { NavigationService } from '../services/navigation-service';
 import { NotificationService } from '../services/notification.service';
+import { PermissionStore } from './permission.store';
 import { User, LoginCredentials, RegisterCredentials } from '../models/auth.model';
 
 export interface AuthState {
@@ -50,7 +51,8 @@ export const AuthStore = signalStore(
     router = inject(Router),
     tenantService = inject(TenantApiService),
     navigationService = inject(NavigationService),
-    notificationService = inject(NotificationService)
+    notificationService = inject(NotificationService),
+    permissionStore = inject(PermissionStore)
   ) => ({
     checkAuth: rxMethod<void>(
       pipe(
@@ -76,6 +78,7 @@ export const AuthStore = signalStore(
           return authFlow$.pipe(
             switchMap((user) => {
               if (user) {
+                permissionStore.loadMyPermissions();
                 const r = Array.isArray(user.roles) ? user.roles[0] : user.roles;
                 if (r?.toLowerCase() !== 'systemadmin') {
                   return tenantService.getMyTenant().pipe(
@@ -116,6 +119,7 @@ export const AuthStore = signalStore(
                   }
                 }
               } else {
+                permissionStore.clear();
                 patchState(store, {
                   user: null,
                   isAuthenticated: false,
@@ -146,6 +150,7 @@ export const AuthStore = signalStore(
               authService.getCurrentUser().pipe(
                 switchMap((user) => {
                   if (user) {
+                    permissionStore.loadMyPermissions();
                     const r = Array.isArray(user.roles) ? user.roles[0] : user.roles;
                     if (r?.toLowerCase() !== 'systemadmin') {
                       return tenantService.getMyTenant().pipe(
@@ -260,6 +265,7 @@ export const AuthStore = signalStore(
             switchMap(() => authService.logout()),
             tap(() => {
               localStorage.setItem('logged_out', 'true');
+              permissionStore.clear();
               patchState(store, {
                 user: null,
                 isAuthenticated: false,
@@ -270,6 +276,7 @@ export const AuthStore = signalStore(
             }),
             catchError(() => {
               localStorage.setItem('logged_out', 'true');
+              permissionStore.clear();
               patchState(store, {
                 user: null,
                 isAuthenticated: false,
