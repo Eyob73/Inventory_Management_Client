@@ -33,6 +33,8 @@ export interface ExpenseChartPoint {
     .exp-chart-box {
       position: relative;
       width: 100%;
+      min-width: 0;
+      overflow: hidden;
     }
     .exp-chart-empty {
       display: flex;

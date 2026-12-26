@@ -39,8 +39,18 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
   padding: 1rem 0;
   border-bottom: 1px solid var(--border);
+}
+@media (max-width: 520px) {
+  .settings-card {
+    padding: 1rem;
+  }
+  .setting-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
 .setting-row:last-child {
   border-bottom: none;

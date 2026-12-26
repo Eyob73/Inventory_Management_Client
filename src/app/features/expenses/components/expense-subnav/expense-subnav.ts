@@ -32,22 +32,36 @@ interface SubnavItem {
       display: flex;
       gap: 6px;
       overflow-x: auto;
-      padding: 4px 0 6px;
+      -webkit-overflow-scrolling: touch;
+      padding: 2px 0 6px;
       border-bottom: 1px solid var(--border);
-      scrollbar-width: thin;
+      scrollbar-width: none;
+    }
+    .exp-subnav::-webkit-scrollbar {
+      display: none;
     }
     .exp-subnav-link {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 8px 13px;
+      padding: 8px 12px;
       border-radius: 10px;
       font-size: 0.84rem;
       font-weight: 500;
       color: var(--slate);
       text-decoration: none;
       white-space: nowrap;
+      flex-shrink: 0;
       transition: all var(--transition-fast);
+    }
+    @media (max-width: 640px) {
+      .exp-subnav {
+        gap: 4px;
+      }
+      .exp-subnav-link {
+        padding: 7px 10px;
+        font-size: 0.8rem;
+      }
     }
     .exp-subnav-link mat-icon {
       font-size: 18px;

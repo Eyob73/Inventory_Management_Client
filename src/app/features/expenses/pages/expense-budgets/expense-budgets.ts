@@ -77,9 +77,9 @@ import { ConfirmDialogService } from '../../../../ui/confirm-dialog/confirm-dial
         <div class="exp-grid-3">
           @for (b of budgets(); track b.id) {
             <div class="exp-card">
-              <div style="display:flex; justify-content:space-between; gap:10px; align-items:flex-start;">
-                <div>
-                  <div style="font-weight:700; color:var(--ink);">{{ b.name }}</div>
+              <div class="exp-card-head">
+                <div class="exp-card-head-text">
+                  <div class="exp-card-title-text">{{ b.name }}</div>
                   <div class="exp-muted">{{ b.categoryName }} · {{ b.periodType }}</div>
                 </div>
                 <span class="status-badge"
@@ -108,7 +108,7 @@ import { ConfirmDialogService } from '../../../../ui/confirm-dialog/confirm-dial
                 <span>Thresholds: Warn {{ b.warningThresholdPercent }}% · Critical {{ b.criticalThresholdPercent }}%</span>
               </div>
 
-              <div style="display:flex; gap:8px;">
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <button type="button" class="btn btn--outline btn--sm" (click)="openEdit(b)">Edit</button>
                 <button type="button" class="btn btn--ghost btn--sm" style="color:var(--rose);" (click)="remove(b)">Delete</button>
               </div>

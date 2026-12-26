@@ -2,6 +2,8 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
   margin-bottom: 24px;
 
   .header-content {
@@ -39,11 +41,14 @@
   background: var(--surface);
   border-radius: 12px;
   border: 1px solid var(--border);
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
   box-shadow: var(--shadow-sm);
 
   table {
     width: 100%;
+    min-width: 560px;
   }
 }
 

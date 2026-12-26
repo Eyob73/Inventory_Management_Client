@@ -84,9 +84,9 @@ const DATE_PRESETS = [
             }
           </div>
           @if (dateRange() === 'custom') {
-            <div class="exp-custom-dates">
+            <div class="exp-custom-dates exp-filter-full">
               <input type="date" class="exp-date-input" [ngModel]="customStart()" (ngModelChange)="customStart.set($event)" aria-label="Start date" />
-              <span class="exp-muted">to</span>
+              <span class="exp-muted exp-filter-sep">to</span>
               <input type="date" class="exp-date-input" [ngModel]="customEnd()" (ngModelChange)="customEnd.set($event)" aria-label="End date" />
               <button type="button" class="btn btn--primary btn--sm" (click)="load()">Apply</button>
             </div>
@@ -183,7 +183,7 @@ const DATE_PRESETS = [
               @for (alert of d.budgetAlerts; track alert.id) {
                 <div class="exp-alert-item" [class.is-critical]="alert.alertLevel === 'Critical'" [class.is-exceeded]="alert.alertLevel === 'Exceeded'">
                   <div style="flex: 1; min-width: 0;">
-                    <div style="display:flex; justify-content:space-between; gap:10px; align-items:center;">
+                    <div style="display:flex; justify-content:space-between; gap:8px; align-items:center; flex-wrap:wrap;">
                       <strong>{{ alert.name }} <span class="exp-muted">({{ alert.categoryName }})</span></strong>
                       <span class="status-badge" [class.status--danger]="alert.alertLevel === 'Exceeded' || alert.alertLevel === 'Critical'" [class.status--low]="alert.alertLevel === 'Warning'">
                         {{ alert.alertLevel }} · {{ alert.utilizationPercent | number:'1.0-1' }}%
@@ -225,7 +225,7 @@ const DATE_PRESETS = [
           </div>
 
           <div class="exp-card">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px; flex-wrap:wrap;">
               <h2 class="exp-card-title" style="margin:0;"><mat-icon>history</mat-icon> Most Recent Expenses</h2>
               <a routerLink="/expenses/list" class="btn btn--ghost btn--sm">View all</a>
             </div>
@@ -267,18 +267,24 @@ const DATE_PRESETS = [
   `,
   styleUrl: '../../styles/expense-shared.scss',
   styles: [`
-    .exp-custom-dates { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .exp-date-input { padding: 6px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--paper); color: var(--ink); font-size: 0.85rem; }
+    .exp-custom-dates { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; width: 100%; }
+    .exp-date-input { padding: 7px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--paper); color: var(--ink); font-size: 0.85rem; min-width: 0; }
     .exp-alerts-list { display: flex; flex-direction: column; gap: 10px; }
     .exp-recent-list { display: flex; flex-direction: column; gap: 6px; }
     .exp-recent-row {
-      display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 12px;
-      text-decoration: none; color: inherit; border: 1px solid transparent; transition: all var(--transition-fast);
+      display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 12px;
+      text-decoration: none; color: inherit; border: 1px solid transparent; transition: all var(--transition-fast); min-width: 0;
     }
     .exp-recent-row:hover { background: var(--row-hover); border-color: var(--border); }
     .exp-recent-meta { flex: 1; min-width: 0; }
     .exp-recent-title { font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .exp-recent-right { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+    .exp-recent-right { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex-shrink: 0; }
+    @media (max-width: 640px) {
+      .exp-custom-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .exp-custom-dates .exp-date-input { width: 100%; }
+      .exp-custom-dates > .btn { grid-column: 1 / -1; width: 100%; }
+      .exp-recent-row { padding: 8px; }
+    }
   `],
 })
 export class ExpenseDashboardComponent implements OnInit {

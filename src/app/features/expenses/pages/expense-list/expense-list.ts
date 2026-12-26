@@ -54,8 +54,7 @@ import { ConfirmDialogService } from '../../../../ui/confirm-dialog/confirm-dial
         <div class="exp-filters-bar">
           <input
             type="search"
-            class="exp-input"
-            style="min-width:220px; flex:1;"
+            class="exp-input exp-filter-full exp-search-input"
             placeholder="Search title, vendor, recipient, reference..."
             [ngModel]="search()"
             (ngModelChange)="search.set($event)"
@@ -127,7 +126,7 @@ import { ConfirmDialogService } from '../../../../ui/confirm-dialog/confirm-dial
             }
           </div>
         } @else {
-          <div class="exp-table-scroll">
+          <div class="exp-table-scroll exp-desktop-only">
             <table class="exp-table">
               <thead>
                 <tr>
@@ -195,6 +194,59 @@ import { ConfirmDialogService } from '../../../../ui/confirm-dialog/confirm-dial
               </tbody>
             </table>
           </div>
+
+          <div class="exp-mobile-only exp-mobile-list">
+            @for (item of items(); track item.id) {
+              <article class="exp-mobile-item">
+                <div class="exp-mobile-item-top">
+                  <a [routerLink]="['/expenses', item.id]" class="exp-mobile-item-title">
+                    {{ item.title }}
+                    @if (item.attachmentCount > 0) {
+                      <mat-icon class="exp-mini-icon">attach_file</mat-icon>
+                    }
+                    @if (item.recurringExpenseId) {
+                      <mat-icon class="exp-mini-icon">autorenew</mat-icon>
+                    }
+                  </a>
+                  <span class="exp-mobile-item-amount">{{ item.amount | currency:store.currencyCode():'symbol':'1.2-2' }}</span>
+                </div>
+                <div class="exp-mobile-item-meta">
+                  <span class="exp-cat-pill">
+                    <mat-icon [style.color]="item.categoryColor || '#41674b'">{{ item.categoryIcon || 'category' }}</mat-icon>
+                    {{ item.categoryName || 'Uncategorized' }}
+                  </span>
+                  <span>{{ item.expenseDate | date:'mediumDate' }}</span>
+                  @if (item.paymentMethodName) { <span>{{ item.paymentMethodName }}</span> }
+                  @if (item.vendorName || item.paidTo) { <span>{{ item.vendorName || item.paidTo }}</span> }
+                </div>
+                <div class="exp-mobile-item-actions">
+                  <span class="status-badge" [class.status--in]="item.status === 'Paid'" [class.status--low]="item.status === 'Unpaid'">
+                    {{ item.status }}
+                  </span>
+                  <div class="actions-cell">
+                    <a [routerLink]="['/expenses', item.id]" class="action-btn action-btn--view" title="View details">
+                      <mat-icon>visibility</mat-icon>
+                    </a>
+                    @if (item.status === 'Unpaid' && store.canEdit()) {
+                      <button type="button" class="action-btn action-btn--activate" title="Mark as paid" (click)="markPaid(item)">
+                        <mat-icon>check_circle</mat-icon>
+                      </button>
+                    }
+                    @if (store.canEdit()) {
+                      <a [routerLink]="['/expenses', item.id, 'edit']" class="action-btn action-btn--edit" title="Edit">
+                        <mat-icon>edit</mat-icon>
+                      </a>
+                    }
+                    @if (store.canDelete()) {
+                      <button type="button" class="action-btn action-btn--delete" title="Delete" (click)="confirmDelete(item)">
+                        <mat-icon>delete</mat-icon>
+                      </button>
+                    }
+                  </div>
+                </div>
+              </article>
+            }
+          </div>
           <mat-paginator
             [length]="totalCount()"
             [pageIndex]="page() - 1"
@@ -207,7 +259,11 @@ import { ConfirmDialogService } from '../../../../ui/confirm-dialog/confirm-dial
   `,
   styleUrl: '../../styles/expense-shared.scss',
   styles: [`
-    .exp-input { padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--paper); color: var(--ink); font-size: 0.85rem; }
+    .exp-input { padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--paper); color: var(--ink); font-size: 0.85rem; min-width: 0; }
+    .exp-search-input { min-width: 220px; flex: 1; }
+    @media (max-width: 640px) {
+      .exp-search-input { min-width: 0; width: 100%; }
+    }
     .exp-summary-strip { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 0.84rem; color: var(--slate); flex-wrap: wrap; gap: 8px; }
     .exp-sortable { cursor: pointer; user-select: none; }
     .exp-title-link { color: var(--ink); font-weight: 600; text-decoration: none; }

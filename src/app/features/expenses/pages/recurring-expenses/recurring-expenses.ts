@@ -45,12 +45,12 @@ import { ConfirmDialogService } from '../../../../ui/confirm-dialog/confirm-dial
         <div class="exp-grid-3">
           @for (r of items(); track r.id) {
             <div class="exp-card">
-              <div style="display:flex; justify-content:space-between; gap:10px; align-items:flex-start;">
-                <div>
-                  <div style="font-weight:700; color:var(--ink);">{{ r.title }}</div>
+              <div class="exp-card-head">
+                <div class="exp-card-head-text">
+                  <div class="exp-card-title-text">{{ r.title }}</div>
                   <div class="exp-muted">{{ r.categoryName || 'Uncategorized' }} · {{ r.frequency }} (every {{ r.intervalCount }})</div>
                 </div>
-                <div class="exp-mono" style="font-weight:700;">{{ r.expectedAmount | currency:store.currencyCode():'symbol':'1.2-2' }}</div>
+                <div class="exp-mono" style="font-weight:700; flex-shrink:0;">{{ r.expectedAmount | currency:store.currencyCode():'symbol':'1.2-2' }}</div>
               </div>
 
               <div style="display:flex; gap:6px; flex-wrap:wrap; margin:10px 0;">

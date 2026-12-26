@@ -60,7 +60,7 @@ import { ExpenseSubnavComponent } from '../../components/expense-subnav/expense-
               <label class="exp-check"><input type="checkbox" [(ngModel)]="form.requirePaymentMethod" /> Require payment method when recording expenses</label>
             </div>
           </div>
-          <div style="display:flex; justify-content:flex-end; margin-top:20px; padding-top:14px; border-top:1px solid var(--border);">
+          <div class="exp-settings-actions">
             <button type="button" class="btn btn--primary" [disabled]="saving()" (click)="save()">
               <mat-icon>save</mat-icon> {{ saving() ? 'Saving...' : 'Save Settings' }}
             </button>
@@ -71,10 +71,14 @@ import { ExpenseSubnavComponent } from '../../components/expense-subnav/expense-
   `,
   styleUrl: '../../styles/expense-shared.scss',
   styles: [`
-    .exp-field { display: flex; flex-direction: column; gap: 6px; }
+    .exp-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
     .exp-field label { font-size: 0.82rem; font-weight: 600; color: var(--slate); }
-    .exp-field input:not([type="checkbox"]) { padding: 9px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--paper); color: var(--ink); }
-    .exp-check { display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 500 !important; color: var(--ink) !important; }
+    .exp-field input:not([type="checkbox"]) { padding: 9px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--paper); color: var(--ink); width: 100%; box-sizing: border-box; }
+    .exp-check { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; font-weight: 500 !important; color: var(--ink) !important; line-height: 1.4; }
+    .exp-settings-actions { display: flex; justify-content: flex-end; margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border); }
+    @media (max-width: 640px) {
+      .exp-settings-actions > .btn { width: 100%; }
+    }
   `],
 })
 export class ExpenseSettingsComponent implements OnInit {

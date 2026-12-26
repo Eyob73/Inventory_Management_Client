@@ -35,14 +35,14 @@ import { ConfirmDialogService } from '../../../../ui/confirm-dialog/confirm-dial
         <div class="exp-grid-3">
           @for (cat of categories(); track cat.id) {
             <div class="exp-card" [style.opacity]="cat.isActive ? '1' : '0.65'">
-              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
-                <div style="display:flex; align-items:center; gap:10px;">
+              <div class="exp-card-head">
+                <div class="exp-card-head-main">
                   <span class="exp-icon-dot" [style.background]="cat.color || '#41674b'">
                     <mat-icon>{{ cat.icon || 'category' }}</mat-icon>
                   </span>
-                  <div>
-                    <div style="font-weight:700; color:var(--ink);">{{ cat.name }}</div>
-                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <div class="exp-card-head-text">
+                    <div class="exp-card-title-text">{{ cat.name }}</div>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:2px;">
                       <span class="status-badge" [class.status--in]="cat.isActive" [class.status--inactive]="!cat.isActive">
                         {{ cat.isActive ? 'Active' : 'Inactive' }}
                       </span>
@@ -52,7 +52,7 @@ import { ConfirmDialogService } from '../../../../ui/confirm-dialog/confirm-dial
                     </div>
                   </div>
                 </div>
-                <span class="exp-mono" style="font-weight:700;">{{ cat.totalAmount | currency:store.currencyCode():'symbol':'1.0-0' }}</span>
+                <span class="exp-mono" style="font-weight:700; flex-shrink:0;">{{ cat.totalAmount | currency:store.currencyCode():'symbol':'1.0-0' }}</span>
               </div>
               <p class="exp-muted" style="margin:10px 0;">{{ cat.description || 'No description' }}</p>
               <div class="exp-muted" style="margin-bottom:12px;">

@@ -54,7 +54,7 @@ const REPORT_TABS: { key: ExpenseReportQuery['reportType']; label: string }[] = 
         </div>
         <div class="exp-filters-bar">
           <input type="date" class="exp-input" [ngModel]="startDate()" (ngModelChange)="startDate.set($event)" aria-label="Start date" />
-          <span class="exp-muted">to</span>
+          <span class="exp-muted exp-filter-sep">to</span>
           <input type="date" class="exp-input" [ngModel]="endDate()" (ngModelChange)="endDate.set($event)" aria-label="End date" />
           <select class="exp-input" [ngModel]="categoryId()" (ngModelChange)="categoryId.set($event)">
             <option value="">All Categories</option>
@@ -64,7 +64,7 @@ const REPORT_TABS: { key: ExpenseReportQuery['reportType']; label: string }[] = 
             <option value="">All Payment Methods</option>
             @for (p of store.paymentMethods(); track p.id) { <option [value]="p.id">{{ p.name }}</option> }
           </select>
-          <button type="button" class="btn btn--primary btn--sm" (click)="load()">Generate</button>
+          <button type="button" class="btn btn--primary btn--sm exp-filter-full" (click)="load()">Generate</button>
         </div>
       </section>
 
@@ -128,7 +128,7 @@ const REPORT_TABS: { key: ExpenseReportQuery['reportType']; label: string }[] = 
 
         @if (reportType() === 'budget') {
           <section class="exp-card" style="padding:0; overflow:hidden;">
-            <div class="exp-table-scroll">
+            <div class="exp-table-scroll exp-desktop-only">
               <table class="exp-table">
                 <thead><tr><th>Budget</th><th>Category</th><th>Limit</th><th>Actual Spent</th><th>Remaining</th><th>Utilization</th><th>Status</th></tr></thead>
                 <tbody>
@@ -146,10 +146,29 @@ const REPORT_TABS: { key: ExpenseReportQuery['reportType']; label: string }[] = 
                 </tbody>
               </table>
             </div>
+            <div class="exp-mobile-only exp-mobile-list">
+              @for (b of r.budgets; track b.id) {
+                <article class="exp-mobile-item">
+                  <div class="exp-mobile-item-top">
+                    <span class="exp-mobile-item-title">{{ b.name }}</span>
+                    <span class="status-badge" [class.status--in]="b.alertLevel === 'Normal'" [class.status--low]="b.alertLevel === 'Warning'" [class.status--danger]="b.alertLevel === 'Critical' || b.alertLevel === 'Exceeded'">{{ b.alertLevel }}</span>
+                  </div>
+                  <div class="exp-mobile-item-meta">
+                    <span>{{ b.categoryName }}</span>
+                    <span class="exp-mono">{{ b.utilizationPercent | number:'1.1-1' }}%</span>
+                  </div>
+                  <div class="exp-mobile-item-meta exp-mono">
+                    <span>Spent: <strong>{{ b.actualSpent | currency:r.currencyCode:'symbol':'1.2-2' }}</strong></span>
+                    <span>Limit: {{ b.amount | currency:r.currencyCode:'symbol':'1.2-2' }}</span>
+                    <span [class.exp-amount-neg]="b.remainingAmount < 0">Left: {{ b.remainingAmount | currency:r.currencyCode:'symbol':'1.2-2' }}</span>
+                  </div>
+                </article>
+              }
+            </div>
           </section>
         } @else if (reportType() === 'history') {
           <section class="exp-card" style="padding:0; overflow:hidden;">
-            <div class="exp-table-scroll">
+            <div class="exp-table-scroll exp-desktop-only">
               <table class="exp-table">
                 <thead><tr><th>Timestamp</th><th>Entity</th><th>Action</th><th>Summary</th><th>By</th></tr></thead>
                 <tbody>
@@ -165,10 +184,25 @@ const REPORT_TABS: { key: ExpenseReportQuery['reportType']; label: string }[] = 
                 </tbody>
               </table>
             </div>
+            <div class="exp-mobile-only exp-mobile-list">
+              @for (h of r.history; track h.id) {
+                <article class="exp-mobile-item">
+                  <div class="exp-mobile-item-top">
+                    <span class="exp-mobile-item-title">{{ h.summary }}</span>
+                    <span class="status-badge status--active">{{ h.action }}</span>
+                  </div>
+                  <div class="exp-mobile-item-meta">
+                    <span>{{ h.entityType }}</span>
+                    <span>{{ h.performedByName }} ({{ h.performedByRole }})</span>
+                    <span>{{ h.timestampUtc | date:'short' }}</span>
+                  </div>
+                </article>
+              }
+            </div>
           </section>
         } @else {
           <section class="exp-card" style="padding:0; overflow:hidden;">
-            <div class="exp-table-scroll">
+            <div class="exp-table-scroll exp-desktop-only">
               <table class="exp-table">
                 <thead><tr><th>Date</th><th>Title</th><th>Category</th><th>Payment Method</th><th>Vendor</th><th>Amount</th></tr></thead>
                 <tbody>
@@ -185,13 +219,29 @@ const REPORT_TABS: { key: ExpenseReportQuery['reportType']; label: string }[] = 
                 </tbody>
               </table>
             </div>
+            <div class="exp-mobile-only exp-mobile-list">
+              @for (e of r.transactions; track e.id) {
+                <article class="exp-mobile-item">
+                  <div class="exp-mobile-item-top">
+                    <span class="exp-mobile-item-title">{{ e.title }}</span>
+                    <span class="exp-mobile-item-amount">{{ e.amount | currency:r.currencyCode:'symbol':'1.2-2' }}</span>
+                  </div>
+                  <div class="exp-mobile-item-meta">
+                    <span>{{ e.expenseDate | date:'mediumDate' }}</span>
+                    <span>{{ e.categoryName || 'Uncategorized' }}</span>
+                    <span>{{ e.paymentMethodName || 'Unspecified' }}</span>
+                    @if (e.vendorName || e.paidTo) { <span>{{ e.vendorName || e.paidTo }}</span> }
+                  </div>
+                </article>
+              }
+            </div>
           </section>
         }
       }
     </div>
   `,
   styleUrl: '../../styles/expense-shared.scss',
-  styles: [`.exp-input { padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--paper); color: var(--ink); font-size: 0.85rem; }`],
+  styles: [`.exp-input { padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--paper); color: var(--ink); font-size: 0.85rem; min-width: 0; }`],
 })
 export class ExpenseReportsComponent implements OnInit {
   private api = inject(ExpenseApiService);
