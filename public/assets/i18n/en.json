@@ -1030,6 +1030,7 @@
                 "itemDiscounts":  "Item discounts",
                 "discount":  "Discount (ETB)",
                 "taxPercent":  "Tax (%)",
+                "tax15":  "15% Tax",
                 "taxAmount":  "Tax amount",
                 "total":  "Total",
                 "cash":  "Cash",

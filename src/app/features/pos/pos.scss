@@ -1168,6 +1168,51 @@
     &.totals-input-row {
       align-items: center;
 
+      .totals-tax-controls {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+      }
+
+      .tax-preset-btn {
+        padding: 0.2rem 0.55rem;
+        font-size: 0.72rem;
+        font-weight: 600;
+        line-height: 1.3;
+        white-space: nowrap;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: var(--paper);
+        color: var(--slate);
+        cursor: pointer;
+        transition: all var(--pos-transition);
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+
+        @media (hover: hover) and (pointer: fine) {
+          &:hover {
+            border-color: var(--moss);
+            color: var(--ink);
+          }
+        }
+
+        &:active {
+          transform: scale(0.96);
+        }
+
+        &:focus-visible {
+          outline: 2px solid var(--moss);
+          outline-offset: 1px;
+        }
+
+        &.tax-preset-btn--active {
+          background: var(--moss-soft);
+          border-color: var(--moss);
+          color: var(--moss);
+          font-weight: 700;
+        }
+      }
+
       .totals-input {
         width: 68px;
         padding: 0.2rem 0.35rem;

@@ -70,6 +70,7 @@ export interface PosDraft {
   amountReceived: number;
   discountAmount: number;
   taxRatePercent: number;
+  baseTaxRatePercent?: number;
   additionalBottleDeposit: number;
   saleNotes: string;
   showNotes: boolean;
@@ -150,7 +151,9 @@ export class PosComponent implements OnInit, OnDestroy {
   selectedBank = signal<string>('CBE');
   amountReceived = signal<number>(0);
   discountAmount = signal<number>(0);
+  readonly vatTaxRatePercent = 15;
   taxRatePercent = signal<number>(0);
+  baseTaxRatePercent = signal<number>(0);
   additionalBottleDeposit = signal<number>(0);
   saleNotes = signal<string>('');
   showNotes = signal<boolean>(false);
@@ -182,6 +185,7 @@ export class PosComponent implements OnInit, OnDestroy {
       const amountReceived = this.amountReceived();
       const discount = this.discountAmount();
       const taxRate = this.taxRatePercent();
+      const baseTaxRate = this.baseTaxRatePercent();
       const addDeposit = this.additionalBottleDeposit();
       const notes = this.saleNotes();
       const showNotes = this.showNotes();
@@ -200,6 +204,7 @@ export class PosComponent implements OnInit, OnDestroy {
             amountReceived,
             discountAmount: discount,
             taxRatePercent: taxRate,
+            baseTaxRatePercent: baseTaxRate,
             additionalBottleDeposit: addDeposit,
             saleNotes: notes,
             showNotes,
@@ -256,6 +261,10 @@ export class PosComponent implements OnInit, OnDestroy {
     Math.max(0, this.cartSubtotal() - this.totalDiscount())
   );
 
+  readonly isTax15Active = computed(() =>
+    Number(this.taxRatePercent()) === this.vatTaxRatePercent
+  );
+
   readonly calculatedTax = computed(() => {
     const rate = Math.max(0, this.taxRatePercent()) / 100;
     return this.taxableAmount() * rate;
@@ -297,6 +306,11 @@ export class PosComponent implements OnInit, OnDestroy {
         if (draft.amountReceived !== undefined) this.amountReceived.set(draft.amountReceived);
         if (draft.discountAmount !== undefined) this.discountAmount.set(draft.discountAmount);
         if (draft.taxRatePercent !== undefined) this.taxRatePercent.set(draft.taxRatePercent);
+        if (draft.baseTaxRatePercent !== undefined) {
+          this.baseTaxRatePercent.set(draft.baseTaxRatePercent);
+        } else if (draft.taxRatePercent !== undefined && Number(draft.taxRatePercent) !== this.vatTaxRatePercent) {
+          this.baseTaxRatePercent.set(Number(draft.taxRatePercent));
+        }
         if (draft.additionalBottleDeposit !== undefined) this.additionalBottleDeposit.set(draft.additionalBottleDeposit);
         if (draft.saleNotes !== undefined) this.saleNotes.set(draft.saleNotes);
         if (draft.showNotes !== undefined) this.showNotes.set(draft.showNotes);
@@ -687,6 +701,8 @@ export class PosComponent implements OnInit, OnDestroy {
     }
     this.cart.set([]);
     this.discountAmount.set(0);
+    this.taxRatePercent.set(0);
+    this.baseTaxRatePercent.set(0);
     this.additionalBottleDeposit.set(0);
     this.amountReceived.set(0);
     this.manualCustomerName.set('');
@@ -720,6 +736,28 @@ export class PosComponent implements OnInit, OnDestroy {
         this.loadCustomers();
       }
     });
+  }
+
+  onTaxRateChange(value: number | string | null): void {
+    const parsed = value === null || value === undefined || value === '' ? 0 : Number(value);
+    const clamped = Number.isFinite(parsed) ? Math.min(100, Math.max(0, parsed)) : 0;
+    this.taxRatePercent.set(clamped);
+    this.baseTaxRatePercent.set(clamped);
+    this.amountReceived.set(parseFloat(this.grandTotal().toFixed(2)));
+    this.resetVerificationState();
+  }
+
+  toggleVatTax(): void {
+    if (this.isTax15Active()) {
+      const previous = this.baseTaxRatePercent();
+      const restored = previous === this.vatTaxRatePercent ? 0 : previous;
+      this.taxRatePercent.set(restored);
+      this.baseTaxRatePercent.set(restored);
+    } else {
+      this.taxRatePercent.set(this.vatTaxRatePercent);
+    }
+    this.amountReceived.set(parseFloat(this.grandTotal().toFixed(2)));
+    this.resetVerificationState();
   }
 
   setPaymentMethod(method: string): void {

@@ -372,8 +372,17 @@
           </div>
           <div class="totals-row totals-input-row">
             <span>{{ t('pos.taxPercent') }}</span>
-            <input type="number" min="0" max="100" class="totals-input" [ngModel]="taxRatePercent()"
-              (ngModelChange)="taxRatePercent.set(+$event)" />
+            <div class="totals-tax-controls">
+              <button type="button" class="tax-preset-btn"
+                [class.tax-preset-btn--active]="isTax15Active()"
+                [attr.aria-pressed]="isTax15Active()"
+                (click)="toggleVatTax()"
+                data-purpose="tax-15-btn">
+                {{ t('pos.tax15') }}
+              </button>
+              <input type="number" min="0" max="100" class="totals-input" [ngModel]="taxRatePercent()"
+                (ngModelChange)="onTaxRateChange($event)" />
+            </div>
           </div>
           <div class="totals-row" *ngIf="calculatedTax() > 0">
             <span>{{ t('pos.taxAmount') }}</span>

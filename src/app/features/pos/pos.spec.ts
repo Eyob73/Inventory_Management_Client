@@ -150,6 +150,8 @@ describe('PosComponent - Payment Verification Toggle Integration', () => {
     component.selectedCustomerId.set('cust-1');
     component.manualCustomerName.set('Test Customer');
     component.discountAmount.set(50);
+    component.taxRatePercent.set(15);
+    component.baseTaxRatePercent.set(10);
     component.amountReceived.set(100);
 
     component.clearCart();
@@ -158,7 +160,123 @@ describe('PosComponent - Payment Verification Toggle Integration', () => {
     expect(component.selectedCustomerId()).toBeNull();
     expect(component.manualCustomerName()).toBe('');
     expect(component.discountAmount()).toBe(0);
+    expect(component.taxRatePercent()).toBe(0);
+    expect(component.baseTaxRatePercent()).toBe(0);
     expect(component.amountReceived()).toBe(0);
+  });
+
+  it('should toggle 15% tax on and off via the tax button and restore prior tax rate', () => {
+    vi.spyOn(tenantApiService, 'getPosPaymentVerification').mockReturnValue(of({ enabled: false } as any));
+    component.cart.set([
+      {
+        product: { id: 'p1', name: 'Product 1', price: 450, quantityInStock: 10, isActive: true } as any,
+        quantity: 1,
+        discountAmount: 0,
+        isBottleExchange: true,
+        bottleDepositAmount: 0
+      }
+    ]);
+    component.checkoutState.set('paymentVerified');
+    component.activeVerificationId.set('ver-1');
+
+    fixture.detectChanges();
+
+    const taxBtn: HTMLButtonElement | null = fixture.nativeElement.querySelector('[data-purpose="tax-15-btn"]');
+    expect(taxBtn).toBeTruthy();
+    expect(taxBtn!.classList.contains('tax-preset-btn--active')).toBe(false);
+    expect(taxBtn!.getAttribute('aria-pressed')).toBe('false');
+
+    // Toggle 15% tax on
+    taxBtn!.click();
+    fixture.detectChanges();
+
+    expect(component.taxRatePercent()).toBe(15);
+    expect(component.isTax15Active()).toBe(true);
+    expect(component.calculatedTax()).toBeCloseTo(67.5, 2);
+    expect(component.grandTotal()).toBeCloseTo(517.5, 2);
+    expect(component.amountReceived()).toBeCloseTo(517.5, 2);
+    expect(component.activeVerificationId()).toBeNull();
+    expect(component.checkoutState()).toBe('idle');
+    expect(taxBtn!.classList.contains('tax-preset-btn--active')).toBe(true);
+    expect(taxBtn!.getAttribute('aria-pressed')).toBe('true');
+
+    // Toggle 15% tax off -> restores 0
+    taxBtn!.click();
+    fixture.detectChanges();
+
+    expect(component.taxRatePercent()).toBe(0);
+    expect(component.isTax15Active()).toBe(false);
+    expect(component.calculatedTax()).toBe(0);
+    expect(component.grandTotal()).toBeCloseTo(450, 2);
+    expect(taxBtn!.classList.contains('tax-preset-btn--active')).toBe(false);
+    expect(taxBtn!.getAttribute('aria-pressed')).toBe('false');
+
+    // Manual 10% -> toggle 15% on -> toggle off restores 10%
+    component.onTaxRateChange(10);
+    expect(component.baseTaxRatePercent()).toBe(10);
+    component.toggleVatTax();
+    expect(component.taxRatePercent()).toBe(15);
+    expect(component.baseTaxRatePercent()).toBe(10);
+    component.toggleVatTax();
+    expect(component.taxRatePercent()).toBe(10);
+    expect(component.baseTaxRatePercent()).toBe(10);
+
+    // Manual 15% -> activates button -> toggle off resets to 0
+    component.onTaxRateChange(15);
+    expect(component.isTax15Active()).toBe(true);
+    component.toggleVatTax();
+    expect(component.taxRatePercent()).toBe(0);
+    expect(component.baseTaxRatePercent()).toBe(0);
+
+    fixture.destroy();
+  });
+
+  it('should apply 15% tax only to taxable base (subtotal minus discount), excluding bottle deposits', () => {
+    tenantApiService.isBottleManagementEnabled.set(true);
+    component.cart.set([
+      {
+        product: {
+          id: 'p1',
+          name: 'Ambo Water Crate',
+          price: 450,
+          quantityInStock: 20,
+          isActive: true,
+          isReturnable: true,
+          bottleDepositAmount: 300
+        } as any,
+        quantity: 3,
+        discountAmount: 0,
+        isBottleExchange: false,
+        bottleDepositAmount: 300
+      }
+    ]);
+    component.discountAmount.set(50);
+    component.additionalBottleDeposit.set(100);
+
+    // Subtotal 1350 - discount 50 = 1300 taxable base
+    // Deposits: 3*300 + 100 = 1000
+    expect(component.grandTotal()).toBeCloseTo(2300, 2);
+
+    component.toggleVatTax();
+
+    // 15% of 1300 = 195 -> 1300 + 195 + 1000 = 2495
+    expect(component.calculatedTax()).toBeCloseTo(195, 2);
+    expect(component.grandTotal()).toBeCloseTo(2495, 2);
+    expect(component.amountReceived()).toBeCloseTo(2495, 2);
+  });
+
+  it('should clamp manual tax rate changes to 0..100 and ignore invalid input', () => {
+    component.onTaxRateChange(-5);
+    expect(component.taxRatePercent()).toBe(0);
+
+    component.onTaxRateChange(150);
+    expect(component.taxRatePercent()).toBe(100);
+
+    component.onTaxRateChange('');
+    expect(component.taxRatePercent()).toBe(0);
+
+    component.onTaxRateChange(null);
+    expect(component.taxRatePercent()).toBe(0);
   });
 
   it('should render product cards without mobile tap-highlight and preserve surface background', () => {
