@@ -306,6 +306,8 @@ export class PosComponent implements OnInit, OnDestroy {
       if (draft) {
         if (Array.isArray(draft.cart) && draft.cart.length > 0) {
           this.cart.set(draft.cart);
+          this.reconcileCartDeposits(this.products());
+          this.refreshMissingCartProductsFromServer();
         }
         if (draft.selectedCustomerId !== undefined) this.selectedCustomerId.set(draft.selectedCustomerId);
         if (draft.manualCustomerName !== undefined) this.manualCustomerName.set(draft.manualCustomerName);
@@ -359,13 +361,10 @@ export class PosComponent implements OnInit, OnDestroy {
 
     this.productService.getAll(pageIndex, size, search, catId).subscribe({
       next: (res: any) => {
-        if (Array.isArray(res)) {
-          this.products.set(res);
-          this.totalCount.set(res.length);
-        } else {
-          this.products.set(res.items || []);
-          this.totalCount.set(res.totalCount || 0);
-        }
+        const items: Product[] = Array.isArray(res) ? res : (res.items || []);
+        this.products.set(items);
+        this.totalCount.set(Array.isArray(res) ? res.length : (res.totalCount || 0));
+        this.reconcileCartDeposits(items);
         this.isLoadingProducts.set(false);
       },
       error: () => {
@@ -630,7 +629,18 @@ export class PosComponent implements OnInit, OnDestroy {
         return;
       }
       const updatedCart = [...currentCart];
-      updatedCart[existingIndex] = { ...item, quantity: item.quantity + 1 };
+      const latestDeposit = product.isReturnable ? product.bottleDepositAmount || 0 : 0;
+      updatedCart[existingIndex] = {
+        ...item,
+        product: {
+          ...item.product,
+          isReturnable: product.isReturnable,
+          bottleTypeId: product.bottleTypeId,
+          bottleDepositAmount: latestDeposit,
+        },
+        bottleDepositAmount: latestDeposit,
+        quantity: item.quantity + 1,
+      };
       this.cart.set(updatedCart);
     } else {
       this.cart.set([
@@ -646,6 +656,72 @@ export class PosComponent implements OnInit, OnDestroy {
       ]);
     }
     this.resetVerificationState();
+  }
+
+  private reconcileCartDeposits(latestProducts: Product[]): void {
+    const currentCart = this.cart();
+    if (currentCart.length === 0 || latestProducts.length === 0) return;
+
+    const byId = new Map<string, Product>(latestProducts.map((p) => [p.id, p]));
+    let changed = false;
+
+    const updatedCart = currentCart.map((item) => {
+      const fresh = byId.get(item.product.id);
+      if (!fresh) return item;
+
+      const freshIsReturnable = !!fresh.isReturnable;
+      const freshBottleTypeId = fresh.bottleTypeId ?? null;
+      const freshDeposit = freshIsReturnable ? (fresh.bottleDepositAmount ?? 0) : 0;
+
+      const itemChanged =
+        item.bottleDepositAmount !== freshDeposit
+        || (item.product.bottleDepositAmount ?? 0) !== freshDeposit
+        || !!item.product.isReturnable !== freshIsReturnable
+        || (item.product.bottleTypeId ?? null) !== freshBottleTypeId;
+
+      if (!itemChanged) return item;
+
+      changed = true;
+      return {
+        ...item,
+        product: {
+          ...item.product,
+          isReturnable: freshIsReturnable,
+          bottleTypeId: freshBottleTypeId,
+          bottleDepositAmount: freshDeposit,
+        },
+        bottleDepositAmount: freshDeposit,
+      };
+    });
+
+    if (changed) {
+      this.cart.set(updatedCart);
+      this.resetVerificationState();
+    }
+  }
+
+  private refreshMissingCartProductsFromServer(): void {
+    const loadedIds = new Set(this.products().map((p) => p.id));
+    const missingReturnableIds = Array.from(
+      new Set(
+        this.cart()
+          .filter((item) => item.product.isReturnable && !loadedIds.has(item.product.id))
+          .map((item) => item.product.id)
+      )
+    );
+
+    for (const productId of missingReturnableIds) {
+      this.productService.getById(productId).subscribe({
+        next: (fresh) => {
+          if (fresh) {
+            this.reconcileCartDeposits([fresh]);
+          }
+        },
+        error: () => {
+          // Keep existing draft item; backend still enforces authoritative deposit on checkout
+        },
+      });
+    }
   }
 
   toggleBottleExchange(index: number): void {

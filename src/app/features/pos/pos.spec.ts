@@ -265,6 +265,75 @@ describe('PosComponent - Payment Verification Toggle Integration', () => {
     expect(component.amountReceived()).toBeCloseTo(2495, 2);
   });
 
+  it('should reconcile cart bottle deposits when fresh products load (including updated deposit to 0)', () => {
+    tenantApiService.isBottleManagementEnabled.set(true);
+    component.cart.set([
+      {
+        product: {
+          id: 'p-ret-1',
+          name: 'Glass Soda',
+          price: 50,
+          quantityInStock: 10,
+          isActive: true,
+          isReturnable: true,
+          bottleTypeId: 'bt-1',
+          bottleDepositAmount: 20
+        } as any,
+        quantity: 2,
+        discountAmount: 0,
+        isBottleExchange: false,
+        bottleDepositAmount: 20
+      }
+    ]);
+    expect(component.totalBottleDeposit()).toBe(40);
+
+    const productService = TestBed.inject(ProductService) as any;
+    productService.getAll.mockReturnValue(
+      of({
+        items: [
+          {
+            id: 'p-ret-1',
+            name: 'Glass Soda',
+            price: 50,
+            quantityInStock: 10,
+            isActive: true,
+            isReturnable: true,
+            bottleTypeId: 'bt-1',
+            bottleDepositAmount: 35
+          }
+        ],
+        totalCount: 1
+      })
+    );
+
+    component.loadProducts();
+    expect(component.cart()[0].bottleDepositAmount).toBe(35);
+    expect(component.cart()[0].product.bottleDepositAmount).toBe(35);
+    expect(component.totalBottleDeposit()).toBe(70);
+
+    productService.getAll.mockReturnValue(
+      of({
+        items: [
+          {
+            id: 'p-ret-1',
+            name: 'Glass Soda',
+            price: 50,
+            quantityInStock: 10,
+            isActive: true,
+            isReturnable: true,
+            bottleTypeId: 'bt-1',
+            bottleDepositAmount: 0
+          }
+        ],
+        totalCount: 1
+      })
+    );
+
+    component.loadProducts();
+    expect(component.cart()[0].bottleDepositAmount).toBe(0);
+    expect(component.totalBottleDeposit()).toBe(0);
+  });
+
   it('should clamp manual tax rate changes to 0..100 and ignore invalid input', () => {
     component.onTaxRateChange(-5);
     expect(component.taxRatePercent()).toBe(0);
