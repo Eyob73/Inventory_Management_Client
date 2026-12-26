@@ -19,6 +19,8 @@ import { DecreaseFullBottlesDialogComponent } from './decrease-full-bottles-dial
 import { BottleInventoryStore } from '../../../store/bottle-inventory.store';
 import { BottleDashboardStore } from '../../../store/bottle-dashboard.store';
 import { BottleTransactionsStore } from '../../../store/bottle-transactions.store';
+import { PermissionStore } from '../../../store/permission.store';
+import { PERMISSIONS } from '../../../constants/permissions';
 import { TableSkeleton } from '../../../ui/table-skeleton/table-skeleton';
 import { DataViewComponent, DataViewCardField, DataViewAction } from '../../../shared/components/data-view/data-view.component';
 
@@ -47,7 +49,12 @@ export class BottleInventoryComponent implements OnInit, OnDestroy {
   store = inject(BottleInventoryStore);
   dashboardStore = inject(BottleDashboardStore);
   private transactionsStore = inject(BottleTransactionsStore);
+  private permissionStore = inject(PermissionStore);
   private snackBar = inject(MatSnackBar);
+
+  readonly canAddFull = computed(() => this.permissionStore.can(PERMISSIONS.BOTTLES.ADD_FULL));
+  readonly canRemoveFull = computed(() => this.permissionStore.can(PERMISSIONS.BOTTLES.REMOVE_FULL));
+  readonly canAdjust = computed(() => this.permissionStore.can(PERMISSIONS.BOTTLES.ADJUST));
   displayedColumns: string[] = [
     'bottleTypeName',
     'fullBottles',
@@ -76,20 +83,16 @@ export class BottleInventoryComponent implements OnInit, OnDestroy {
     { key: 'lastUpdatedAt', label: 'Last Updated', type: 'date' }
   ]);
 
-  cardActions: DataViewAction[] = [
-    {
-      id: 'add-full',
-      label: 'Add Full',
-      icon: 'add_circle',
-      color: 'primary'
-    },
-    {
-      id: 'decrease-full',
-      label: 'Decrease Full',
-      icon: 'remove_circle_outline',
-      color: 'warn'
+  cardActions = computed<DataViewAction[]>(() => {
+    const actions: DataViewAction[] = [];
+    if (this.canAddFull()) {
+      actions.push({ id: 'add-full', label: 'Add Full', icon: 'add_circle', color: 'primary' });
     }
-  ];
+    if (this.canRemoveFull()) {
+      actions.push({ id: 'decrease-full', label: 'Decrease Full', icon: 'remove_circle_outline', color: 'warn' });
+    }
+    return actions;
+  });
 
   onCardAction(event: { actionId: string; item: BottleInventory }): void {
     if (event.actionId === 'add-full') {

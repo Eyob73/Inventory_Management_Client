@@ -7,10 +7,12 @@
         {{ t('inventory.subtitle') }}
       </p>
     </div>
-    <button class="btn btn--primary" (click)="openAdjustment()">
-      <mat-icon>tune</mat-icon>
-      {{ t('inventory.adjust') }}
-    </button>
+    @if (canAdjustStock()) {
+      <button class="btn btn--primary" (click)="openAdjustment()">
+        <mat-icon>tune</mat-icon>
+        {{ t('inventory.adjust') }}
+      </button>
+    }
   </div>
 
   @if (error()) {
@@ -20,7 +22,9 @@
     </div>
   }
 
+  @if (canViewMovements() || canViewBatches()) {
   <div class="quick-filters-row" style="margin-bottom: 1rem;">
+    @if (canViewMovements()) {
     <button
       type="button"
       class="quick-filter-btn"
@@ -30,6 +34,8 @@
       <mat-icon style="font-size:16px; width:16px; height:16px;">swap_vert</mat-icon>
       Stock Movements
     </button>
+    }
+    @if (canViewBatches()) {
     <button
       type="button"
       class="quick-filter-btn"
@@ -39,7 +45,16 @@
       <mat-icon style="font-size:16px; width:16px; height:16px;">layers</mat-icon>
       Stock Cost Batches
     </button>
+    }
   </div>
+  } @else {
+    <div class="filters-card" style="padding:1.5rem; text-align:center;">
+      <mat-icon style="font-size:2rem; width:2rem; height:2rem; opacity:0.6;">tune</mat-icon>
+      <p style="margin:0.5rem 0 0; opacity:0.85;">
+        You can submit stock adjustments using the button above. Viewing stock movements or cost batches requires additional permissions.
+      </p>
+    </div>
+  }
 
   <div class="filters-card">
     <!-- Quick Date Range Preset Pills -->

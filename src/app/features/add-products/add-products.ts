@@ -34,6 +34,8 @@ import { environment } from '../../../environments/environment';
 import { TenantApiService } from '../../services/tenant';
 import { BarcodeScannerDialog } from '../../shared/components/barcode-scanner-dialog/barcode-scanner-dialog';
 import { ConfirmDialogService } from '../../ui/confirm-dialog/confirm-dialog.service';
+import { PermissionStore } from '../../store/permission.store';
+import { PERMISSIONS } from '../../constants/permissions';
 import { setDraft, getDraft, removeDraft } from '../../utils/draft-storage';
 
 export interface AttributeBuilderRow {
@@ -95,6 +97,17 @@ export class AddProducts implements OnInit {
   private supplierService = inject(SupplierService);
   private bottleTypesService = inject(BottleTypesService);
   private tenantService = inject(TenantApiService);
+  readonly permissionStore = inject(PermissionStore);
+
+  readonly canManageImages = computed(() =>
+    !this.permissionStore.isLoaded() || this.permissionStore.can(PERMISSIONS.PRODUCTS.MANAGE_IMAGES)
+  );
+  readonly canManageVariants = computed(() =>
+    !this.permissionStore.isLoaded() || this.permissionStore.can(PERMISSIONS.PRODUCTS.MANAGE_VARIANTS)
+  );
+  readonly canManagePricing = computed(() =>
+    !this.permissionStore.isLoaded() || this.permissionStore.can(PERMISSIONS.PRODUCTS.MANAGE_PRICING)
+  );
   private platformId = inject(PLATFORM_ID);
   private dialog = inject(MatDialog);
   private confirmDialog = inject(ConfirmDialogService);

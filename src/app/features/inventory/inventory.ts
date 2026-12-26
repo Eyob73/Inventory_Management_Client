@@ -20,6 +20,8 @@ import { TenantApiService } from '../../services/tenant';
 import { BottleInventoryStore } from '../../store/bottle-inventory.store';
 import { BottleDashboardStore } from '../../store/bottle-dashboard.store';
 import { BottleTransactionsStore } from '../../store/bottle-transactions.store';
+import { PermissionStore } from '../../store/permission.store';
+import { PERMISSIONS } from '../../constants/permissions';
 import { InventoryTransaction, StockBatch } from '../../models/inventory.model';
 import { Product } from '../../models/products.model';
 import { TableSkeleton, TableSkeletonColumn } from '../../ui/table-skeleton/table-skeleton';
@@ -57,8 +59,23 @@ export class Inventory implements OnInit {
   private bottleInventoryStore = inject(BottleInventoryStore);
   private bottleDashboardStore = inject(BottleDashboardStore);
   private bottleTransactionsStore = inject(BottleTransactionsStore);
+  private permissionStore = inject(PermissionStore);
   private dialog = inject(MatDialog);
   private snackBar = inject(MatSnackBar);
+
+  readonly canViewBatches = computed(() =>
+    this.permissionStore.can(PERMISSIONS.INVENTORY.VIEW)
+  );
+  readonly canViewMovements = computed(() =>
+    this.permissionStore.can(PERMISSIONS.INVENTORY.VIEW_MOVEMENTS)
+  );
+  readonly canAdjustStock = computed(() =>
+    this.permissionStore.canAny([
+      PERMISSIONS.INVENTORY.ADJUST,
+      PERMISSIONS.INVENTORY.ADD_STOCK,
+      PERMISSIONS.INVENTORY.REMOVE_STOCK,
+    ])
+  );
 
   dataSource = new MatTableDataSource<InventoryTransaction>([]);
   batchesDataSource = new MatTableDataSource<StockBatch>([]);
@@ -127,7 +144,16 @@ export class Inventory implements OnInit {
     this.productApi.getCatalog().subscribe({
       next: (list) => this.products.set(list),
     });
-    this.load();
+    if (this.canViewMovements()) {
+      this.activeTab.set('movements');
+      this.load();
+    } else if (this.canViewBatches()) {
+      this.activeTab.set('batches');
+      this.isLoading.set(false);
+      this.loadBatches();
+    } else {
+      this.isLoading.set(false);
+    }
   }
 
   switchTab(tab: 'movements' | 'batches'): void {
@@ -352,6 +378,10 @@ export class Inventory implements OnInit {
   }
 
   openAdjustment(): void {
+    if (!this.canAdjustStock()) {
+      this.snackBar.open('You do not have permission to adjust stock.', 'Close', { duration: 3000 });
+      return;
+    }
     this.dialog
       .open(StockAdjustmentDialogComponent, {
         width: '520px',
@@ -367,9 +397,9 @@ export class Inventory implements OnInit {
           this.bottleDashboardStore.loadDashboardStats();
           this.bottleTransactionsStore.loadTransactions();
         }
-        if (this.activeTab() === 'batches') {
+        if (this.activeTab() === 'batches' && this.canViewBatches()) {
           this.loadBatches();
-        } else {
+        } else if (this.canViewMovements()) {
           this.load();
         }
       });

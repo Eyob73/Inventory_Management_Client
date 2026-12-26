@@ -16,6 +16,9 @@
 
     <section class="product-form__section">
         <h2 class="product-form__section-title">{{ t('addProducts.productImage') }}</h2>
+        @if (!canManageImages()) {
+            <p class="product-form__section-hint">You do not have permission to upload or modify product images.</p>
+        } @else {
         <div class="form-group">
             <div class="image-upload-container" [class.has-image]="!!imagePreview()">
                 @if (imagePreview()) {
@@ -48,6 +51,7 @@
             <input type="file" id="productImage" class="visually-hidden" accept=".jpg,.jpeg,.png,.webp" (change)="onFileSelected($event)">
             <input type="file" id="productImageCamera" class="visually-hidden" accept="image/*" capture="environment" (change)="onFileSelected($event)">
         </div>
+        }
     </section>
 
     <!-- Basic Information Section -->
@@ -127,7 +131,7 @@
             <mat-form-field appearance="outline" class="form-field-full" subscriptSizing="dynamic">
                 <mat-label>{{ t('addProducts.price') }}</mat-label>
                 <span matTextPrefix class="input-currency-prefix">ETB&nbsp;</span>
-                <input matInput type="number" id="price" formControlName="price" placeholder="0.00" min="0" step="0.01" required>
+                <input matInput type="number" id="price" formControlName="price" placeholder="0.00" min="0" step="0.01" [readonly]="isEditMode() && !canManagePricing()" required>
                 @if (isInvalid('price')) {
                 <mat-error>{{ t('addProducts.errPriceValid') }}</mat-error>
                 }
@@ -136,7 +140,7 @@
             <mat-form-field appearance="outline" class="form-field-full" subscriptSizing="dynamic">
                 <mat-label>{{ t('addProducts.cost') }}</mat-label>
                 <span matTextPrefix class="input-currency-prefix">ETB&nbsp;</span>
-                <input matInput type="number" id="cost" formControlName="cost" placeholder="0.00" min="0" step="0.01">
+                <input matInput type="number" id="cost" formControlName="cost" placeholder="0.00" min="0" step="0.01" [readonly]="!canManagePricing()">
             </mat-form-field>
         </div>
 
@@ -235,6 +239,7 @@
                     id="hasVariants"
                     formControlName="hasVariants"
                     color="primary"
+                    [disabled]="!canManageVariants()"
                     (change)="onHasVariantsToggle($event.checked)">
                 </mat-slide-toggle>
             </div>

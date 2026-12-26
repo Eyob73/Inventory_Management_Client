@@ -19,6 +19,8 @@ import { BottleInventoryStore } from '../../../store/bottle-inventory.store';
 import { BottleDashboardStore } from '../../../store/bottle-dashboard.store';
 import { BottleTransactionsStore } from '../../../store/bottle-transactions.store';
 import { AuthService } from '../../../services/auth';
+import { PermissionStore } from '../../../store/permission.store';
+import { PERMISSIONS } from '../../../constants/permissions';
 import { ConfirmDialogService } from '../../../ui/confirm-dialog/confirm-dialog.service';
 
 @Component({
@@ -49,6 +51,7 @@ export class PurchaseDetailsComponent implements OnInit {
   private bottleDashboardStore = inject(BottleDashboardStore);
   private bottleTransactionsStore = inject(BottleTransactionsStore);
   private authService = inject(AuthService);
+  private permissionStore = inject(PermissionStore);
   private tenantService = inject(TenantApiService);
 
   purchase = signal<Purchase | null>(null);
@@ -94,8 +97,16 @@ export class PurchaseDetailsComponent implements OnInit {
     return Array.from(requiredBottles.values());
   });
 
+  get canEdit(): boolean {
+    return this.permissionStore.can(PERMISSIONS.PURCHASES.EDIT);
+  }
+
+  get canReceive(): boolean {
+    return this.permissionStore.can(PERMISSIONS.PURCHASES.RECEIVE);
+  }
+
   get canDelete(): boolean {
-    return this.authService.hasRole('Admin');
+    return this.permissionStore.can(PERMISSIONS.PURCHASES.DELETE);
   }
 
   ngOnInit(): void {

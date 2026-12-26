@@ -365,7 +365,7 @@
             <span>{{ t('pos.itemDiscounts') }}</span>
             <span class="totals-deduct">&minus;{{ itemDiscountsTotal() | number:'1.2-2' }} ETB</span>
           </div>
-          <div class="totals-row totals-input-row">
+          <div class="totals-row totals-input-row" *ngIf="canApplyDiscount()">
             <span>{{ t('pos.discount') }}</span>
             <input type="number" min="0" class="totals-input" [ngModel]="discountAmount()"
               (ngModelChange)="discountAmount.set(+$event)" />

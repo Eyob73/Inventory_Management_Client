@@ -13,6 +13,8 @@ import { InventoryApiService } from '../../../services/inventory';
 import { CategoryService } from '../../../services/category';
 import { SupplierService } from '../../../services/supplier';
 import { AuthStore } from '../../../store/auth.store';
+import { PermissionStore } from '../../../store/permission.store';
+import { PERMISSIONS } from '../../../constants/permissions';
 import { canEditProduct, canViewProductCost } from '../../../utils/product-permissions';
 import { ConfirmDialogService } from '../../../ui/confirm-dialog/confirm-dialog.service';
 import { ProductDetails } from '../product-details/product-details';
@@ -33,6 +35,7 @@ export class ProductDetailsPage implements OnInit {
   private categoryService = inject(CategoryService);
   private supplierService = inject(SupplierService);
   private authStore = inject(AuthStore);
+  private permissionStore = inject(PermissionStore);
   private snackBar = inject(MatSnackBar);
   private confirmDialog = inject(ConfirmDialogService);
 
@@ -44,8 +47,16 @@ export class ProductDetailsPage implements OnInit {
   readonly isLoading = signal(true);
   readonly error = signal<string | null>(null);
 
-  readonly canEdit = computed(() => canEditProduct(this.authStore.userRole()));
-  readonly showCost = computed(() => canViewProductCost(this.authStore.userRole()));
+  readonly canEdit = computed(() =>
+    this.permissionStore.isLoaded()
+      ? this.permissionStore.can(PERMISSIONS.PRODUCTS.EDIT)
+      : canEditProduct(this.authStore.userRole())
+  );
+  readonly showCost = computed(() =>
+    this.permissionStore.isLoaded()
+      ? this.permissionStore.can(PERMISSIONS.PRODUCTS.MANAGE_PRICING)
+      : canViewProductCost(this.authStore.userRole())
+  );
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id');

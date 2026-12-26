@@ -28,6 +28,8 @@ import { ProductService } from '../../services/product';
 import { SupplierService } from '../../services/supplier';
 import { CustomerService } from '../../services/customer.service';
 import { UserService } from '../../services/user.service';
+import { PermissionStore } from '../../store/permission.store';
+import { PERMISSIONS } from '../../constants/permissions';
 import { Sale } from '../../models/sale.model';
 import { SaleDetailsDialogComponent } from '../../component/sale-details-dialog/sale-details-dialog';
 
@@ -100,7 +102,14 @@ export class Reports implements OnInit {
   private supplierService = inject(SupplierService);
   private customerService = inject(CustomerService);
   private userService = inject(UserService);
+  private permissionStore = inject(PermissionStore);
   private router = inject(Router);
+
+  readonly canViewSalesReport = computed(() => this.permissionStore.can(PERMISSIONS.REPORTS.VIEW_SALES));
+  readonly canViewPurchasesReport = computed(() => this.permissionStore.can(PERMISSIONS.REPORTS.VIEW_PURCHASES));
+  readonly canViewInventoryReport = computed(() => this.permissionStore.can(PERMISSIONS.REPORTS.VIEW_INVENTORY));
+  readonly canViewProfitReport = computed(() => this.permissionStore.can(PERMISSIONS.REPORTS.VIEW_PROFIT));
+  readonly canExportReport = computed(() => this.permissionStore.can(PERMISSIONS.REPORTS.EXPORT));
   private snackBar = inject(MatSnackBar);
   private dialog = inject(MatDialog);
   private saleService = inject(SaleService);
@@ -208,6 +217,13 @@ export class Reports implements OnInit {
 
   ngOnInit(): void {
     this.initPresetDates('this_month');
+    if (this.permissionStore.isLoaded() && !this.permissionStore.can(PERMISSIONS.REPORTS.VIEW_DASHBOARD)) {
+      if (this.canViewSalesReport()) this.activeTab.set('sales');
+      else if (this.canViewPurchasesReport()) this.activeTab.set('purchases');
+      else if (this.canViewInventoryReport()) this.activeTab.set('inventory');
+      else if (this.canViewProfitReport()) this.activeTab.set('profit');
+      else this.activeTab.set('stock-transactions');
+    }
     this.loadDropdownOptions();
     this.loadReport();
   }

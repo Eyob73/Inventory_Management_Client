@@ -7,6 +7,7 @@
       <p class="page-subtitle">{{ t('reports.subtitle') }}</p>
     </div>
     <div class="header-actions no-print">
+      @if (canExportReport()) {
       <button type="button" class="btn btn--outline" (click)="exportReport('pdf')" [matTooltip]="t('reports.exportPdfTooltip')" [disabled]="exportingPdf() || exportingExcel()">
         @if (exportingPdf()) {
           <mat-spinner diameter="18"></mat-spinner>
@@ -23,6 +24,7 @@
         }
         {{ t('reports.exportExcel') }}
       </button>
+      }
       <button type="button" class="btn btn--primary" (click)="printReport()" [matTooltip]="t('reports.printReportTooltip')">
         <mat-icon>print</mat-icon> {{ t('reports.printReport') }}
       </button>
@@ -208,30 +210,42 @@
     <button [class.active]="activeTab() === 'dashboard'" (click)="setTab('dashboard')">
       <mat-icon>dashboard</mat-icon> {{ t('reports.overview') }}
     </button>
+    @if (canViewSalesReport()) {
     <button [class.active]="activeTab() === 'sales'" (click)="setTab('sales')">
       <mat-icon>point_of_sale</mat-icon> {{ t('reports.sales') }}
     </button>
+    }
+    @if (canViewPurchasesReport()) {
     <button [class.active]="activeTab() === 'purchases'" (click)="setTab('purchases')">
       <mat-icon>local_mall</mat-icon> {{ t('reports.purchases') }}
     </button>
+    }
+    @if (canViewInventoryReport()) {
     <button [class.active]="activeTab() === 'inventory'" (click)="setTab('inventory')">
       <mat-icon>inventory_2</mat-icon> {{ t('reports.inventory') }}
     </button>
     <button [class.active]="activeTab() === 'low-stock'" (click)="setTab('low-stock')">
       <mat-icon>warning</mat-icon> {{ t('reports.lowStock') }}
     </button>
+    }
+    @if (canViewSalesReport()) {
     <button [class.active]="activeTab() === 'products'" (click)="setTab('products')">
       <mat-icon>insights</mat-icon> {{ t('reports.productPerf') }}
     </button>
     <button [class.active]="activeTab() === 'customers'" (click)="setTab('customers')">
       <mat-icon>people</mat-icon> {{ t('reports.customers') }}
     </button>
+    }
+    @if (canViewPurchasesReport()) {
     <button [class.active]="activeTab() === 'suppliers'" (click)="setTab('suppliers')">
       <mat-icon>local_shipping</mat-icon> {{ t('reports.suppliers') }}
     </button>
+    }
+    @if (canViewProfitReport()) {
     <button [class.active]="activeTab() === 'profit'" (click)="setTab('profit')">
       <mat-icon>account_balance_wallet</mat-icon> {{ t('reports.profitAnalysis') }}
     </button>
+    }
     <button [class.active]="activeTab() === 'stock-transactions'" (click)="setTab('stock-transactions')">
       <mat-icon>tune</mat-icon> {{ t('reports.stockMovementsTab') }}
     </button>

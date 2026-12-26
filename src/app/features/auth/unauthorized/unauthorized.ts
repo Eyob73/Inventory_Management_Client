@@ -1,6 +1,8 @@
 import { Component, inject, computed } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthStore } from '../../../store/auth.store';
+import { PermissionStore } from '../../../store/permission.store';
+import { PERMISSIONS } from '../../../constants/permissions';
 
 @Component({
   selector: 'app-unauthorized',
@@ -19,19 +21,21 @@ import { AuthStore } from '../../../store/auth.store';
         <div class="unauth-code">403</div>
         <h1 class="unauth-title">Access Denied</h1>
         <p class="unauth-message">
-          You don't have permission to view this page.
+          You don't have permission to access this page or perform this action.
           @if (role()) {
             Your current role is <strong class="role-badge">{{ role() }}</strong>.
           }
+          <br />
+          Contact your administrator if you believe you need access.
         </p>
 
         <div class="unauth-actions">
-          <a routerLink="/dashboard" class="btn btn--primary">
+          <a [routerLink]="homeRoute()" class="btn btn--primary">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" aria-hidden="true">
               <path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
                 stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
-            Back to Dashboard
+            {{ homeLabel() }}
           </a>
         </div>
       </div>
@@ -153,5 +157,25 @@ import { AuthStore } from '../../../store/auth.store';
 })
 export class UnauthorizedComponent {
   private authStore = inject(AuthStore);
+  private permissionStore = inject(PermissionStore);
   readonly role = computed(() => this.authStore.userRole());
+
+  readonly homeRoute = computed(() => {
+    const r = (this.authStore.userRole() || '').toLowerCase();
+    if (r === 'systemadmin') return '/system-admin/dashboard';
+    if (this.permissionStore.can(PERMISSIONS.REPORTS.VIEW_DASHBOARD)) return '/dashboard';
+    if (this.permissionStore.can(PERMISSIONS.SALES.CREATE)) return '/pos';
+    if (this.permissionStore.can(PERMISSIONS.PRODUCTS.VIEW)) return '/products';
+    if (this.permissionStore.can(PERMISSIONS.EXPENSES.VIEW)) return '/expenses/dashboard';
+    return '/profile';
+  });
+
+  readonly homeLabel = computed(() => {
+    const route = this.homeRoute();
+    if (route === '/profile') return 'Go to My Profile';
+    if (route === '/pos') return 'Go to POS';
+    if (route === '/products') return 'Go to Products';
+    if (route === '/expenses/dashboard') return 'Go to Expenses';
+    return 'Back to Dashboard';
+  });
 }

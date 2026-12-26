@@ -1,5 +1,7 @@
 import { Component, OnInit, OnDestroy, signal, computed, inject, effect } from '@angular/core';
 import { TenantApiService } from '../../services/tenant';
+import { PermissionStore } from '../../store/permission.store';
+import { PERMISSIONS } from '../../constants/permissions';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -116,6 +118,11 @@ export class PosComponent implements OnInit, OnDestroy {
   private confirmDialog = inject(ConfirmDialogService);
   private translocoService = inject(TranslocoService);
   private tenantService = inject(TenantApiService);
+  private permissionStore = inject(PermissionStore);
+
+  readonly canApplyDiscount = computed(() =>
+    !this.permissionStore.isLoaded() || this.permissionStore.can(PERMISSIONS.SALES.APPLY_DISCOUNT)
+  );
 
   readonly baseUrl = environment.apiUrl.replace('/api', '');
 

@@ -17,6 +17,8 @@ import { ViewChild } from '@angular/core';
 import { SupplierStore } from '../../store/supplier.store';
 import { Supplier } from '../../models/supplier.model';
 import { AuthService } from '../../services/auth';
+import { PermissionStore } from '../../store/permission.store';
+import { PERMISSIONS } from '../../constants/permissions';
 import { ConfirmDialogService } from '../../ui/confirm-dialog/confirm-dialog.service';
 import { TableSkeleton, TableSkeletonColumn } from '../../ui/table-skeleton/table-skeleton';
 import { SupplierDialogComponent } from './supplier-dialog/supplier-dialog';
@@ -49,6 +51,7 @@ import { DataViewComponent, DataViewCardField, DataViewAction } from '../../shar
 export class Suppliers implements OnInit {
   readonly store = inject(SupplierStore);
   private authService = inject(AuthService);
+  private permissionStore = inject(PermissionStore);
   private dialog = inject(MatDialog);
   private snackBar = inject(MatSnackBar);
   private confirmDialog = inject(ConfirmDialogService);
@@ -121,15 +124,15 @@ export class Suppliers implements OnInit {
   }
 
   get canAdd(): boolean {
-    return this.authService.hasRole('Admin') || this.authService.hasRole('Manager');
+    return this.permissionStore.can(PERMISSIONS.SUPPLIERS.CREATE);
   }
 
   get canEdit(): boolean {
-    return this.authService.hasRole('Admin') || this.authService.hasRole('Manager');
+    return this.permissionStore.can(PERMISSIONS.SUPPLIERS.EDIT);
   }
 
   get canDelete(): boolean {
-    return this.authService.hasRole('Admin');
+    return this.permissionStore.can(PERMISSIONS.SUPPLIERS.DELETE);
   }
 
   applyFilter(event: Event): void {

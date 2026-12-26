@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { Observable, of, catchError, filter, switchMap, take, throwError, finalize, shareReplay } from 'rxjs';
 import { AuthService } from '../services/auth';
 import { ConnectionService } from '../services/connection.service';
+import { PermissionStore } from '../store/permission.store';
 
 let refreshObservable: Observable<string> | null = null;
 
@@ -11,6 +12,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
   const authService = inject(AuthService);
   const connectionService = inject(ConnectionService);
+  const permissionStore = inject(PermissionStore);
 
   return next(req).pipe(
     catchError((err: HttpErrorResponse) => {
@@ -92,6 +94,9 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
           })
         );
       } else {
+        if (err.status === 403 && !req.url.toLowerCase().includes('/auth/') && !req.url.toLowerCase().includes('/permissions/me')) {
+          permissionStore.refreshSilently();
+        }
         let extractedMessage = detailMessage;
         if (err.status === 400) {
           if (typeof err.error === 'string') {
@@ -104,7 +109,9 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         }
         
         console.error('API Error Response:', extractedMessage);
-        const customErr = new Error(extractedMessage);
+        const customErr: any = new Error(extractedMessage);
+        customErr.status = err.status;
+        customErr.error = err.error;
         return throwError(() => customErr);
       }
     }),

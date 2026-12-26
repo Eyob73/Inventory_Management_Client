@@ -20,6 +20,8 @@ import { MatDialogModule, MatDialog } from '@angular/material/dialog';
 import { TableSkeleton, TableSkeletonColumn } from '../../ui/table-skeleton/table-skeleton';
 import { CategoryStore } from '../../store/category.store';
 import { AuthService } from '../../services/auth';
+import { PermissionStore } from '../../store/permission.store';
+import { PERMISSIONS } from '../../constants/permissions';
 import { Category } from '../../models/category.model';
 import { CategoryDialogComponent } from './category-dialog/category-dialog';
 import { CategoryDetailsDialogComponent } from './category-details-dialog/category-details-dialog';
@@ -53,6 +55,7 @@ import { DataViewComponent, DataViewCardField, DataViewAction } from '../../shar
 export class Categories implements OnInit {
   readonly store = inject(CategoryStore);
   private authService = inject(AuthService);
+  private permissionStore = inject(PermissionStore);
   private dialog = inject(MatDialog);
   private snackBar = inject(MatSnackBar);
   private confirmDialog = inject(ConfirmDialogService);
@@ -133,17 +136,17 @@ export class Categories implements OnInit {
     this.store.loadCategories();
   }
 
-  // Role Checks
+  // Dynamic RBAC Permission Checks
   get canAddCategory(): boolean {
-    return this.authService.hasRole('Admin');
+    return this.permissionStore.can(PERMISSIONS.CATEGORIES.CREATE);
   }
 
   get canEditCategory(): boolean {
-    return this.authService.hasRole('Admin') || this.authService.hasRole('Manager');
+    return this.permissionStore.can(PERMISSIONS.CATEGORIES.EDIT);
   }
 
   get canDeleteCategory(): boolean {
-    return this.authService.hasRole('Admin');
+    return this.permissionStore.can(PERMISSIONS.CATEGORIES.DELETE);
   }
 
   applyFilter(event: Event): void {

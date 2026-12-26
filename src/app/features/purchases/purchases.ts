@@ -18,6 +18,8 @@ import { PurchaseStore } from '../../store/purchase.store';
 import { Purchase } from '../../models/purchase.model';
 import { PurchaseService } from '../../services/purchase';
 import { AuthService } from '../../services/auth';
+import { PermissionStore } from '../../store/permission.store';
+import { PERMISSIONS } from '../../constants/permissions';
 import { ConfirmDialogService } from '../../ui/confirm-dialog/confirm-dialog.service';
 import { TableSkeleton, TableSkeletonColumn } from '../../ui/table-skeleton/table-skeleton';
 import { DataViewComponent, DataViewCardField, DataViewAction } from '../../shared/components/data-view/data-view.component';
@@ -50,6 +52,7 @@ export class Purchases implements OnInit {
   private router = inject(Router);
   private purchaseApi = inject(PurchaseService);
   private authService = inject(AuthService);
+  private permissionStore = inject(PermissionStore);
   private snackBar = inject(MatSnackBar);
   private confirmDialog = inject(ConfirmDialogService);
 
@@ -79,9 +82,9 @@ export class Purchases implements OnInit {
   cardActions = computed<DataViewAction[]>(() => {
     return [
       { id: 'view', icon: 'visibility', label: 'View Details' },
-      { id: 'edit', icon: 'edit', label: 'Edit Draft', hideFn: (p: any) => !this.canManage || p.status !== 'Draft' },
-      { id: 'complete', icon: 'check_circle', label: 'Complete Purchase', hideFn: (p: any) => !this.canManage || p.status !== 'Draft' },
-      { id: 'cancel', icon: 'cancel', label: 'Cancel Purchase', color: 'warn', hideFn: (p: any) => !this.canManage || p.status === 'Cancelled' },
+      { id: 'edit', icon: 'edit', label: 'Edit Draft', hideFn: (p: any) => !this.canEdit || p.status !== 'Draft' },
+      { id: 'complete', icon: 'check_circle', label: 'Complete Purchase', hideFn: (p: any) => !this.canReceive || p.status !== 'Draft' },
+      { id: 'cancel', icon: 'cancel', label: 'Cancel Purchase', color: 'warn', hideFn: (p: any) => !this.canEdit || p.status === 'Cancelled' },
       { id: 'delete', icon: 'delete_outline', label: 'Delete Draft', color: 'warn', hideFn: (p: any) => !this.canDelete || p.status !== 'Draft' }
     ];
   });
@@ -119,12 +122,24 @@ export class Purchases implements OnInit {
     this.store.loadPurchases();
   }
 
+  get canCreate(): boolean {
+    return this.permissionStore.can(PERMISSIONS.PURCHASES.CREATE);
+  }
+
+  get canEdit(): boolean {
+    return this.permissionStore.can(PERMISSIONS.PURCHASES.EDIT);
+  }
+
+  get canReceive(): boolean {
+    return this.permissionStore.can(PERMISSIONS.PURCHASES.RECEIVE);
+  }
+
   get canManage(): boolean {
-    return this.authService.hasRole('Admin') || this.authService.hasRole('Manager');
+    return this.canCreate;
   }
 
   get canDelete(): boolean {
-    return this.authService.hasRole('Admin');
+    return this.permissionStore.can(PERMISSIONS.PURCHASES.DELETE);
   }
 
   applyFilter(event: Event): void {
