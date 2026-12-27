@@ -130,18 +130,27 @@
             <!-- Subtle Dashed Divider Line -->
             <div class="card-divider"></div>
 
-            <!-- Card Footer: Price & Add Action -->
+            <!-- Card Footer: Price & Quantity Actions -->
             <div class="card-footer">
               <div class="card-price-group">
                 <span class="card-price-amount">{{ getCardPriceLabel(product) }}</span>
                 <span class="card-price-currency">ETB</span>
               </div>
-              <button type="button" class="card-add-btn"
-                [disabled]="product.quantityInStock <= 0"
-                (click)="$event.stopPropagation(); addToCart(product)"
-                [attr.aria-label]="'Add ' + product.name + ' to order'">
-                <mat-icon>add</mat-icon>
-              </button>
+              <div class="card-actions">
+                <button type="button" class="card-remove-btn"
+                  *ngIf="cartQuantities().get(product.id)"
+                  (click)="$event.stopPropagation(); decrementFromCard(product)"
+                  [attr.aria-label]="'Remove one ' + product.name + ' from order'"
+                  data-purpose="card-decrement-btn">
+                  <mat-icon>remove</mat-icon>
+                </button>
+                <button type="button" class="card-add-btn"
+                  [disabled]="product.quantityInStock <= 0"
+                  (click)="$event.stopPropagation(); addToCart(product)"
+                  [attr.aria-label]="'Add ' + product.name + ' to order'">
+                  <mat-icon>add</mat-icon>
+                </button>
+              </div>
             </div>
           </article>
         </section>

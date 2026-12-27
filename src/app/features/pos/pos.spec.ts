@@ -379,5 +379,56 @@ describe('PosComponent - Payment Verification Toggle Integration', () => {
     expect(component.cart().length).toBe(1);
     fixture.destroy();
   });
+
+  it('should show minus button on product cards only when in cart and decrement without bubbling to add', () => {
+    const product = { id: 'p1', name: 'Test Water', price: 25, quantityInStock: 10, isActive: true } as any;
+    const productService = TestBed.inject(ProductService) as any;
+    productService.getAll.mockReturnValue(of({ items: [product], totalCount: 1 }));
+    vi.spyOn(tenantApiService, 'getPosPaymentVerification').mockReturnValue(of({ enabled: false } as any));
+
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[data-purpose="card-decrement-btn"]')).toBeNull();
+
+    const card: HTMLElement = fixture.nativeElement.querySelector('[data-purpose="product-card"]');
+    card.click();
+    card.click();
+    fixture.detectChanges();
+
+    expect(component.cartQuantities().get('p1')).toBe(2);
+    const minusBtn: HTMLButtonElement | null = fixture.nativeElement.querySelector('[data-purpose="card-decrement-btn"]');
+    expect(minusBtn).toBeTruthy();
+
+    minusBtn!.click();
+    fixture.detectChanges();
+    expect(component.cartQuantities().get('p1')).toBe(1);
+
+    minusBtn!.click();
+    fixture.detectChanges();
+    expect(component.cart().length).toBe(0);
+    expect(fixture.nativeElement.querySelector('[data-purpose="card-decrement-btn"]')).toBeNull();
+
+    fixture.destroy();
+  });
+
+  it('should decrement the most recently added variant line when decreasing a variant product from its card', () => {
+    const product = { id: 'pv1', name: 'Soda', price: 30, quantityInStock: 20, hasVariants: true, isActive: true } as any;
+    const small = { id: 'v1', name: 'Small', sku: 'S-1', price: 30, stockQuantity: 10, isActive: true } as any;
+    const large = { id: 'v2', name: 'Large', sku: 'L-1', price: 50, stockQuantity: 10, isActive: true } as any;
+
+    component.addVariantToCart(product, small);
+    component.addVariantToCart(product, large);
+    component.addVariantToCart(product, large);
+
+    expect(component.cartQuantities().get('pv1')).toBe(3);
+
+    component.decrementFromCard(product);
+    expect(component.cart()[0].quantity).toBe(1);
+    expect(component.cart()[1].quantity).toBe(1);
+
+    component.decrementFromCard(product);
+    expect(component.cart().length).toBe(1);
+    expect(component.cart()[0].variant?.id).toBe('v1');
+  });
 });
 
