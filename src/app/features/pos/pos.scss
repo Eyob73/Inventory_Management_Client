@@ -539,12 +539,15 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
     padding-top: 2px;
 
     .card-price-group {
       display: flex;
       align-items: baseline;
       gap: 6px;
+      min-width: 0;
 
       .card-price-amount {
         font-size: 20px;
@@ -563,12 +566,19 @@
       }
     }
 
-    .card-add-btn {
+    .card-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      margin-left: auto;
+    }
+
+    .card-add-btn,
+    .card-remove-btn {
       width: 36px;
       height: 36px;
       border-radius: 50%;
-      background: var(--moss-soft);
-      color: var(--moss);
       border: 1px solid var(--border);
       display: flex;
       align-items: center;
@@ -585,14 +595,6 @@
         height: 20px;
       }
 
-      @media (hover: hover) and (pointer: fine) {
-        &:hover:not(:disabled) {
-          background: var(--moss);
-          color: var(--btn-primary-fg);
-          border-color: var(--moss);
-        }
-      }
-
       &:active:not(:disabled) {
         transform: scale(0.9);
       }
@@ -600,6 +602,32 @@
       &:disabled {
         opacity: 0.4;
         cursor: not-allowed;
+      }
+    }
+
+    .card-add-btn {
+      background: var(--moss-soft);
+      color: var(--moss);
+
+      @media (hover: hover) and (pointer: fine) {
+        &:hover:not(:disabled) {
+          background: var(--moss);
+          color: var(--btn-primary-fg);
+          border-color: var(--moss);
+        }
+      }
+    }
+
+    .card-remove-btn {
+      background: var(--status-out-bg);
+      color: var(--status-out-fg, #c0392b);
+
+      @media (hover: hover) and (pointer: fine) {
+        &:hover:not(:disabled) {
+          background: var(--status-out-fg, #c0392b);
+          color: #ffffff;
+          border-color: var(--status-out-fg, #c0392b);
+        }
       }
     }
   }

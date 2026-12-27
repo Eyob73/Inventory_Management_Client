@@ -742,6 +742,19 @@ export class PosComponent implements OnInit, OnDestroy {
     this.resetVerificationState();
   }
 
+  decrementFromCard(product: Product): void {
+    const currentCart = this.cart();
+    let targetIndex = -1;
+    for (let i = currentCart.length - 1; i >= 0; i--) {
+      if (currentCart[i].product.id === product.id) {
+        targetIndex = i;
+        break;
+      }
+    }
+    if (targetIndex === -1) return;
+    this.updateQuantity(targetIndex, currentCart[targetIndex].quantity - 1);
+  }
+
   updateQuantity(index: number, newQty: number): void {
     const currentCart = [...this.cart()];
     if (index < 0 || index >= currentCart.length) return;
