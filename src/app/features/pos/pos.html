@@ -79,7 +79,7 @@
           <article *ngFor="let product of products()" class="product-card"
             [class.product-card--oos]="product.quantityInStock <= 0"
             [class.product-card--in-cart]="cartQuantities().has(product.id)"
-            (click)="product.quantityInStock > 0 && addToCart(product)"
+            (click)="product.quantityInStock > 0 && addFromCard(product)"
             data-purpose="product-card">
 
             <!-- Stock Status Pill & Cart Qty Badge -->
@@ -144,10 +144,28 @@
                   data-purpose="card-decrement-btn">
                   <mat-icon>remove</mat-icon>
                 </button>
+                <input type="number"
+                  class="card-qty-input"
+                  [class.card-qty-input--invalid]="isQuantityInputInvalid(product)"
+                  min="1"
+                  step="1"
+                  inputmode="numeric"
+                  [attr.max]="getMaxInputQuantity(product)"
+                  [disabled]="product.quantityInStock <= 0"
+                  [value]="getQuantityInput(product.id)"
+                  (click)="$event.stopPropagation()"
+                  (dblclick)="$event.stopPropagation()"
+                  (input)="onQuantityInputChange(product.id, $event)"
+                  (keydown.enter)="$event.preventDefault(); $event.stopPropagation(); addFromCard(product)"
+                  [attr.aria-label]="'Quantity for ' + product.name"
+                  [attr.aria-invalid]="isQuantityInputInvalid(product)"
+                  [title]="getQuantityValidationError(product) || ''"
+                  data-purpose="card-qty-input" />
                 <button type="button" class="card-add-btn"
                   [disabled]="product.quantityInStock <= 0"
-                  (click)="$event.stopPropagation(); addToCart(product)"
-                  [attr.aria-label]="'Add ' + product.name + ' to order'">
+                  (click)="$event.stopPropagation(); addFromCard(product)"
+                  [attr.aria-label]="'Add ' + product.name + ' to order'"
+                  data-purpose="card-add-btn">
                   <mat-icon>add</mat-icon>
                 </button>
               </div>

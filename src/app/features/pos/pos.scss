@@ -574,6 +574,46 @@
       margin-left: auto;
     }
 
+    .card-qty-input {
+      width: 54px;
+      height: 36px;
+      padding: 0 4px;
+      border-radius: var(--pos-radius-sm, 8px);
+      border: 1px solid var(--border);
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--pos-mono);
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      outline: none;
+      transition: all var(--pos-transition);
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+
+      &:focus {
+        border-color: var(--moss);
+        box-shadow: 0 0 0 1px var(--moss);
+        background: var(--surface);
+      }
+
+      &.card-qty-input--invalid {
+        border-color: var(--status-out-fg, #c0392b);
+        background: var(--status-out-bg);
+        color: var(--status-out-fg, #c0392b);
+
+        &:focus {
+          border-color: var(--status-out-fg, #c0392b);
+          box-shadow: 0 0 0 1px var(--status-out-fg, #c0392b);
+        }
+      }
+
+      &:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+    }
+
     .card-add-btn,
     .card-remove-btn {
       width: 36px;
