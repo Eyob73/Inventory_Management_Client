@@ -136,6 +136,7 @@ export class PosComponent implements OnInit, OnDestroy {
 
   searchTerm = signal<string>('');
   selectedCategoryId = signal<string>('ALL');
+  productQuantityInputs = signal<Record<string, string>>({});
 
   // Pagination Signals
   currentPage = signal<number>(0);
@@ -546,21 +547,114 @@ export class PosComponent implements OnInit, OnDestroy {
     return (price ?? 0).toFixed(2);
   }
 
-  addToCart(product: Product): void {
+  getQuantityInput(productId: string): string {
+    return this.productQuantityInputs()[productId] ?? '1';
+  }
+
+  onQuantityInputChange(productId: string, event: Event): void {
+    const input = event.target as HTMLInputElement | null;
+    const rawValue = input ? input.value : '';
+    this.productQuantityInputs.update((current) => ({
+      ...current,
+      [productId]: rawValue,
+    }));
+  }
+
+  private parsePositiveIntegerQuantity(raw: string): number | null {
+    const trimmed = (raw ?? '').trim();
+    if (!/^\d+$/.test(trimmed)) return null;
+    const parsed = Number(trimmed);
+    if (!Number.isSafeInteger(parsed) || parsed < 1) return null;
+    return parsed;
+  }
+
+  private resetQuantityInput(productId: string): void {
+    if (!(productId in this.productQuantityInputs())) return;
+    this.productQuantityInputs.update((current) => {
+      const next = { ...current };
+      delete next[productId];
+      return next;
+    });
+  }
+
+  private formatStockError(label: string, requestedQty: number, availableStock: number, inCartQty: number): string {
+    if (inCartQty > 0) {
+      const remaining = Math.max(0, availableStock - inCartQty);
+      if (remaining > 0) {
+        return `Cannot add ${requestedQty}. Only ${remaining} more available for "${label}" (${availableStock} in stock, ${inCartQty} in cart).`;
+      }
+      return `Cannot add more. Available stock for "${label}" is ${availableStock} (${inCartQty} in cart).`;
+    }
+    return `Cannot add ${requestedQty}. Available stock for "${label}" is ${availableStock}.`;
+  }
+
+  getMaxInputQuantity(product: Product): number | null {
+    if (product.hasVariants) return null;
+    const remaining = product.quantityInStock - (this.cartQuantities().get(product.id) ?? 0);
+    return remaining > 0 ? remaining : null;
+  }
+
+  getQuantityValidationError(product: Product): string | null {
+    const qty = this.parsePositiveIntegerQuantity(this.getQuantityInput(product.id));
+    if (qty === null) {
+      return 'Please enter a valid positive whole number quantity.';
+    }
     if (product.hasVariants) {
-      this.openVariantSelector(product);
+      return null;
+    }
+    if (product.quantityInStock <= 0) {
+      return `"${product.name}" is out of stock!`;
+    }
+    const existingQty = this.cartQuantities().get(product.id) ?? 0;
+    if (existingQty + qty > product.quantityInStock) {
+      return this.formatStockError(product.name, qty, product.quantityInStock, existingQty);
+    }
+    return null;
+  }
+
+  isQuantityInputInvalid(product: Product): boolean {
+    return product.quantityInStock > 0 && this.getQuantityValidationError(product) !== null;
+  }
+
+  addFromCard(product: Product): void {
+    if (!product.hasVariants && product.quantityInStock <= 0) {
+      this.snackBar.open(`"${product.name}" is out of stock!`, 'Close', { duration: 2500 });
       return;
+    }
+    const qty = this.parsePositiveIntegerQuantity(this.getQuantityInput(product.id));
+    if (qty === null) {
+      this.snackBar.open('Please enter a valid positive whole number quantity.', 'Close', { duration: 2500 });
+      return;
+    }
+    if (product.hasVariants) {
+      this.openVariantSelector(product, qty, () => this.resetQuantityInput(product.id));
+      return;
+    }
+    if (this.addToCart(product, qty)) {
+      this.resetQuantityInput(product.id);
+    }
+  }
+
+  addToCart(product: Product, quantity: number = 1): boolean {
+    if (!Number.isSafeInteger(quantity) || quantity < 1) {
+      this.snackBar.open('Please enter a valid positive whole number quantity.', 'Close', { duration: 2500 });
+      return false;
+    }
+
+    if (product.hasVariants) {
+      this.openVariantSelector(product, quantity);
+      return false;
     }
 
     if (product.quantityInStock <= 0) {
       this.snackBar.open(`"${product.name}" is out of stock!`, 'Close', { duration: 2500 });
-      return;
+      return false;
     }
 
-    this.addLineToCart(product, null);
+    return this.addLineToCart(product, null, quantity);
   }
 
-  private openVariantSelector(product: Product): void {
+  private openVariantSelector(product: Product, quantity: number = 1, onAdded?: () => void): void {
     const loadAndOpen = (variants: ProductVariant[]) => {
       if (!variants || variants.length === 0) {
         this.snackBar.open(`"${product.name}" has no available variants.`, 'Close', { duration: 2500 });
@@ -581,8 +675,8 @@ export class PosComponent implements OnInit, OnDestroy {
       });
 
       ref.afterClosed().subscribe((selected?: ProductVariant) => {
-        if (selected) {
-          this.addVariantToCart(product, selected);
+        if (selected && this.addVariantToCart(product, selected, quantity)) {
+          onAdded?.();
         }
       });
     };
@@ -597,19 +691,28 @@ export class PosComponent implements OnInit, OnDestroy {
     }
   }
 
-  addVariantToCart(product: Product, variant: ProductVariant): void {
+  addVariantToCart(product: Product, variant: ProductVariant, quantity: number = 1): boolean {
+    if (!Number.isSafeInteger(quantity) || quantity < 1) {
+      this.snackBar.open('Please enter a valid positive whole number quantity.', 'Close', { duration: 2500 });
+      return false;
+    }
     if (!variant.isActive) {
       this.snackBar.open(`"${product.name} - ${variant.name}" is inactive!`, 'Close', { duration: 2500 });
-      return;
+      return false;
     }
     if (variant.stockQuantity <= 0) {
       this.snackBar.open(`"${product.name} - ${variant.name}" is out of stock!`, 'Close', { duration: 2500 });
-      return;
+      return false;
     }
-    this.addLineToCart(product, variant);
+    return this.addLineToCart(product, variant, quantity);
   }
 
-  private addLineToCart(product: Product, variant: ProductVariant | null): void {
+  private addLineToCart(product: Product, variant: ProductVariant | null, quantity: number = 1): boolean {
+    if (!Number.isSafeInteger(quantity) || quantity < 1) {
+      this.snackBar.open('Please enter a valid positive whole number quantity.', 'Close', { duration: 2500 });
+      return false;
+    }
+
     const currentCart = this.cart();
     const availableStock = variant ? variant.stockQuantity : product.quantityInStock;
     const label = variant ? `${product.name} (${variant.name})` : product.name;
@@ -620,13 +723,13 @@ export class PosComponent implements OnInit, OnDestroy {
 
     if (existingIndex > -1) {
       const item = currentCart[existingIndex];
-      if (item.quantity + 1 > availableStock) {
+      if (item.quantity + quantity > availableStock) {
         this.snackBar.open(
-          `Cannot add more. Available stock for "${label}" is ${availableStock}.`,
+          this.formatStockError(label, quantity, availableStock, item.quantity),
           'Close',
           { duration: 2500 }
         );
-        return;
+        return false;
       }
       const updatedCart = [...currentCart];
       const latestDeposit = product.isReturnable ? product.bottleDepositAmount || 0 : 0;
@@ -639,16 +742,24 @@ export class PosComponent implements OnInit, OnDestroy {
           bottleDepositAmount: latestDeposit,
         },
         bottleDepositAmount: latestDeposit,
-        quantity: item.quantity + 1,
+        quantity: item.quantity + quantity,
       };
       this.cart.set(updatedCart);
     } else {
+      if (quantity > availableStock) {
+        this.snackBar.open(
+          this.formatStockError(label, quantity, availableStock, 0),
+          'Close',
+          { duration: 2500 }
+        );
+        return false;
+      }
       this.cart.set([
         ...currentCart,
         {
           product,
           variant,
-          quantity: 1,
+          quantity,
           discountAmount: 0,
           isBottleExchange: true,
           bottleDepositAmount: product.isReturnable ? product.bottleDepositAmount || 0 : 0,
@@ -656,6 +767,7 @@ export class PosComponent implements OnInit, OnDestroy {
       ]);
     }
     this.resetVerificationState();
+    return true;
   }
 
   private reconcileCartDeposits(latestProducts: Product[]): void {
@@ -758,6 +870,7 @@ export class PosComponent implements OnInit, OnDestroy {
   updateQuantity(index: number, newQty: number): void {
     const currentCart = [...this.cart()];
     if (index < 0 || index >= currentCart.length) return;
+    if (!Number.isInteger(newQty)) return;
 
     const item = currentCart[index];
     if (newQty <= 0) {
@@ -796,6 +909,7 @@ export class PosComponent implements OnInit, OnDestroy {
       this.saveDraftTimeout = null;
     }
     this.cart.set([]);
+    this.productQuantityInputs.set({});
     this.discountAmount.set(0);
     this.taxRatePercent.set(0);
     this.baseTaxRatePercent.set(0);

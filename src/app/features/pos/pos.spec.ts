@@ -430,5 +430,261 @@ describe('PosComponent - Payment Verification Toggle Integration', () => {
     expect(component.cart().length).toBe(1);
     expect(component.cart()[0].variant?.id).toBe('v1');
   });
+
+  describe('Manual quantity input on product cards', () => {
+    const setupProduct = (overrides: Record<string, any> = {}) => {
+      const product = {
+        id: 'p1',
+        name: 'Test Water',
+        price: 25,
+        quantityInStock: 10,
+        isActive: true,
+        ...overrides,
+      } as any;
+      const productService = TestBed.inject(ProductService) as any;
+      productService.getAll.mockReturnValue(of({ items: [product], totalCount: 1 }));
+      vi.spyOn(tenantApiService, 'getPosPaymentVerification').mockReturnValue(of({ enabled: false } as any));
+      fixture.detectChanges();
+      return product;
+    };
+
+    const setQtyInput = (value: string) => {
+      const input: HTMLInputElement = fixture.nativeElement.querySelector('[data-purpose="card-qty-input"]');
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      return input;
+    };
+
+    const clickAddBtn = () => {
+      const btn: HTMLButtonElement = fixture.nativeElement.querySelector('[data-purpose="card-add-btn"]');
+      btn.click();
+      fixture.detectChanges();
+    };
+
+    it('should default quantity input to 1 and add 1 on single click without bubbling', () => {
+      setupProduct();
+      const input: HTMLInputElement = fixture.nativeElement.querySelector('[data-purpose="card-qty-input"]');
+      expect(input.value).toBe('1');
+      expect(input.getAttribute('aria-invalid')).toBe('false');
+
+      // Clicking the input itself must not add to cart
+      input.click();
+      fixture.detectChanges();
+      expect(component.cart().length).toBe(0);
+
+      clickAddBtn();
+      expect(component.cart().length).toBe(1);
+      expect(component.cart()[0].quantity).toBe(1);
+      expect(component.cartSubtotal()).toBe(25);
+      expect(component.grandTotal()).toBe(25);
+      expect(input.value).toBe('1');
+      fixture.destroy();
+    });
+
+    it('should add manually entered quantity and reset input to 1 after adding', () => {
+      setupProduct({ price: 50, quantityInStock: 10 });
+      const input = setQtyInput('4');
+      expect(input.value).toBe('4');
+
+      clickAddBtn();
+      expect(component.cart().length).toBe(1);
+      expect(component.cart()[0].quantity).toBe(4);
+      expect(component.cartItemCount()).toBe(4);
+      expect(component.cartSubtotal()).toBe(200);
+      expect(component.grandTotal()).toBe(200);
+      expect(input.value).toBe('1');
+      fixture.destroy();
+    });
+
+    it('should support pressing Enter in the quantity input to add that quantity', () => {
+      setupProduct({ price: 30, quantityInStock: 10 });
+      const input = setQtyInput('3');
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true, bubbles: true }));
+      fixture.detectChanges();
+
+      expect(component.cart().length).toBe(1);
+      expect(component.cart()[0].quantity).toBe(3);
+      expect(component.cartSubtotal()).toBe(90);
+      expect(input.value).toBe('1');
+      fixture.destroy();
+    });
+
+    it('should update existing cart line without creating duplicates when adding same product multiple times', () => {
+      setupProduct({ price: 40, quantityInStock: 10 });
+
+      setQtyInput('3');
+      clickAddBtn();
+      expect(component.cart().length).toBe(1);
+      expect(component.cart()[0].quantity).toBe(3);
+
+      // Add again with default quantity 1
+      clickAddBtn();
+      expect(component.cart().length).toBe(1);
+      expect(component.cart()[0].quantity).toBe(4);
+
+      // Add again with manual quantity 2
+      setQtyInput('2');
+      clickAddBtn();
+      expect(component.cart().length).toBe(1);
+      expect(component.cart()[0].quantity).toBe(6);
+      expect(component.cartSubtotal()).toBe(240);
+      expect(component.grandTotal()).toBe(240);
+      fixture.destroy();
+    });
+
+    it('should update tax and bottle deposit calculations correctly for multi-quantity adds', () => {
+      tenantApiService.isBottleManagementEnabled.set(true);
+      setupProduct({
+        price: 100,
+        quantityInStock: 10,
+        isReturnable: true,
+        bottleDepositAmount: 20,
+      });
+
+      setQtyInput('3');
+      clickAddBtn();
+      component.setBottleExchange(0, false);
+      component.toggleVatTax();
+
+      expect(component.cartSubtotal()).toBe(300);
+      expect(component.calculatedTax()).toBeCloseTo(45, 2);
+      expect(component.totalBottleDeposit()).toBe(60);
+      expect(component.grandTotal()).toBeCloseTo(405, 2);
+      fixture.destroy();
+    });
+
+    it('should prevent adding quantities exceeding available stock (initial and combined with cart)', () => {
+      setupProduct({ quantityInStock: 5 });
+
+      const snackSpy = vi.spyOn((component as any).snackBar, 'open');
+
+      // Initial add exceeds stock
+      const input = setQtyInput('6');
+      expect(input.getAttribute('aria-invalid')).toBe('true');
+      clickAddBtn();
+      expect(component.cart().length).toBe(0);
+      expect(input.value).toBe('6');
+      expect(snackSpy).toHaveBeenCalledWith(
+        expect.stringContaining('Available stock'),
+        'Close',
+        expect.any(Object)
+      );
+
+      // Add valid qty 3
+      setQtyInput('3');
+      clickAddBtn();
+      expect(component.cart()[0].quantity).toBe(3);
+
+      // Try adding 3 more (3 + 3 > 5)
+      setQtyInput('3');
+      expect(input.getAttribute('aria-invalid')).toBe('true');
+      clickAddBtn();
+      expect(component.cart()[0].quantity).toBe(3);
+      expect(input.value).toBe('3');
+      expect(snackSpy).toHaveBeenLastCalledWith(
+        expect.stringContaining('Only 2 more available'),
+        'Close',
+        expect.any(Object)
+      );
+
+      // Add exact remaining 2
+      setQtyInput('2');
+      clickAddBtn();
+      expect(component.cart()[0].quantity).toBe(5);
+      fixture.destroy();
+    });
+
+    it('should reject empty, zero, negative, decimal, and invalid quantity values without coercing', () => {
+      setupProduct({ quantityInStock: 10 });
+      const snackSpy = vi.spyOn((component as any).snackBar, 'open');
+
+      for (const badValue of ['', '0', '00', '-2', '1.5', 'abc']) {
+        const input = setQtyInput(badValue);
+        expect(input.getAttribute('aria-invalid')).toBe('true');
+        clickAddBtn();
+        expect(component.cart().length).toBe(0);
+        expect(snackSpy).toHaveBeenLastCalledWith(
+          'Please enter a valid positive whole number quantity.',
+          'Close',
+          expect.any(Object)
+        );
+      }
+
+      // Direct method calls should also reject invalid quantities
+      expect(component.addToCart({ id: 'p1', name: 'Test Water', price: 25, quantityInStock: 10 } as any, 0)).toBe(false);
+      expect(component.addToCart({ id: 'p1', name: 'Test Water', price: 25, quantityInStock: 10 } as any, -3)).toBe(false);
+      expect(component.addToCart({ id: 'p1', name: 'Test Water', price: 25, quantityInStock: 10 } as any, 1.5)).toBe(false);
+      expect(component.cart().length).toBe(0);
+      fixture.destroy();
+    });
+
+    it('should disable quantity input and add button for out-of-stock products', () => {
+      setupProduct({ quantityInStock: 0 });
+      const input: HTMLInputElement = fixture.nativeElement.querySelector('[data-purpose="card-qty-input"]');
+      const btn: HTMLButtonElement = fixture.nativeElement.querySelector('[data-purpose="card-add-btn"]');
+      expect(input.disabled).toBe(true);
+      expect(btn.disabled).toBe(true);
+      fixture.destroy();
+    });
+
+    it('should pass manual quantity through variant selector and validate variant stock', () => {
+      const small = { id: 'v1', name: 'Small', sku: 'S-1', price: 30, stockQuantity: 4, isActive: true } as any;
+      const product = setupProduct({
+        id: 'pv1',
+        name: 'Soda',
+        price: 30,
+        quantityInStock: 4,
+        hasVariants: true,
+        variants: [small],
+      });
+
+      const dialogSpy = vi.spyOn((component as any).dialog, 'open').mockReturnValue({
+        afterClosed: () => of(small),
+      });
+
+      setQtyInput('3');
+      clickAddBtn();
+      expect(dialogSpy).toHaveBeenCalled();
+      expect(component.cart().length).toBe(1);
+      expect(component.cart()[0].variant?.id).toBe('v1');
+      expect(component.cart()[0].quantity).toBe(3);
+      expect(component.getQuantityInput(product.id)).toBe('1');
+
+      // Exceeding variant stock (3 + 2 > 4)
+      setQtyInput('2');
+      clickAddBtn();
+      expect(component.cart()[0].quantity).toBe(3);
+      expect(component.getQuantityInput(product.id)).toBe('2');
+      fixture.destroy();
+    });
+
+    it('should still add quantity 1 on barcode scan even when card input has a different number', () => {
+      const product = setupProduct({ barcode: '123456', quantityInStock: 10 });
+      const productService = TestBed.inject(ProductService) as any;
+      productService.getByBarcode = vi.fn().mockReturnValue(of(product));
+
+      setQtyInput('5');
+      component.onBarcodeScanned('123456');
+
+      expect(component.cart().length).toBe(1);
+      expect(component.cart()[0].quantity).toBe(1);
+      expect(component.getQuantityInput('p1')).toBe('5');
+      fixture.destroy();
+    });
+
+    it('should reset card quantity inputs when clearCart is called', () => {
+      setupProduct({ quantityInStock: 10 });
+      const input = setQtyInput('4');
+      expect(component.getQuantityInput('p1')).toBe('4');
+
+      component.clearCart();
+      fixture.detectChanges();
+
+      expect(component.getQuantityInput('p1')).toBe('1');
+      expect(input.value).toBe('1');
+      fixture.destroy();
+    });
+  });
 });
 
